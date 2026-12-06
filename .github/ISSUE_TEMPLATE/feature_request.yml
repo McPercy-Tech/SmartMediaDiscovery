@@ -1,0 +1,31 @@
+name: Funktionsvorschlag
+description: Eine Verbesserung oder neue Funktion für SMD vorschlagen
+title: "[Vorschlag] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Bitte beschreibe möglichst konkret, welches Problem gelöst werden soll.
+        SMD ist ein privates Hobbyprojekt; eine Umsetzung kann nicht zugesagt werden.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Welches Problem möchtest du lösen?
+      description: Was fehlt dir aktuell oder ist umständlich?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Gewünschte Lösung
+      description: Wie sollte SMD sich deiner Meinung nach verhalten?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternativen oder Ergänzungen
+      description: Gibt es eine andere Möglichkeit oder einen Workaround?
+    validations:
+      required: false
