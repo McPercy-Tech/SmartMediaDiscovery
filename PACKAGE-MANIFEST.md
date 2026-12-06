@@ -1,0 +1,126 @@
+﻿# Paketmanifest – Smart Media Discovery 7.0.0.5
+
+- Paketversion: `7.0.0.5`
+- Plugin-Assembly: `SmartMediaDiscovery.ChannelPoC.dll`, Version `7.0.0.5`
+- Setup-interne Version: `0.4.1` (eigenständige Windows-x64-Anwendung)
+- Channel-DataVersion: `81` (unverändert, kein Cache-Reset)
+- Artwork-URL-Revision: `610` (unverändert)
+- Metadatenmarker: `v48` (unverändert)
+- ImageEnhancer-Cachekennung: `v20` (unverändert)
+- Gateway: `SMD.SearchGateway`, Version `0.9.0` (unveränderter Begleitprozess)
+- Zielsystem: Emby Server `4.10.x`, Windows x64
+- Buildvoraussetzung: .NET SDK `10` oder neuer (nur für Entwicklung/Release-Erstellung)
+- Direkter Entwicklerweg: `Build-And-Install.ps1`
+- SMD-Release-Paket: `Build-ReleasePackage.ps1` (Ausgabe `Release\SMD-Package.zip`; Setup sucht dort automatisch)
+- Eigenständige Setup-EXE: `Build-Setup.ps1` (Ausgabe direkt im Projekt-Hauptverzeichnis)
+- Setup-Funktionen: Installieren, Aktualisieren, Reparieren und Deinstallieren über eine gemeinsame Engine
+- `Test-SMDSetup.ps1`: statische Setup-Prüfungen (read-only; Anzahl wird dynamisch ausgegeben)
+- `Test-SMD705.ps1`: aktuelle statische Plugin-/Port-/Versionsprüfung (read-only)
+- `Test-SMD705-Endpoint.ps1`: Liveprüfung von Gateway-Health und 20 Artwork-Endpunkten
+- `Verify-Package.ps1`: prüft Vollständigkeit, Windows-PowerShell-5.1-Kodierung, Versionen, Firewall-/Konfigurationsdialoge und Rechtstexte
+
+## 7.0.0.5 – Konsolidierter Gesamtstand
+
+- Vollständiges Quellpaket auf Basis des zuvor erfolgreich geprüften SMD-7.0.0.3-Stands; die SMD-Funktionslogik, Navigation, Artworks, Integrationen und Suchlogik bleiben unverändert.
+- Produkt-, Paket-, Plugin-Assembly-, File- und InformationalVersion wurden konsistent auf `7.0.0.5` gesetzt.
+- Sämtliche Setup-0.4.1-Abschlussänderungen und beide Validator-Korrekturen sind direkt in den Quellstand integriert. Das Ergebnisobjekt des Paketvalidators führt das geprüfte Manifest jetzt ausdrücklich mit; die Setup-Prüfung deckt diesen dateiübergreifenden Vertrag zusätzlich ab. Es müssen keine vorherigen Fix-/Patch-ZIPs mehr angewendet werden.
+- Das eigenständige Setup 0.4.1 enthält Firewall-/UAC-Erklärung vor der Windows-Abfrage, manuelle Alternative, ausdrückliche lokale Beschränkung des Backend-Ports, Konfigurationsauswahl bei der Deinstallation mit zusätzlicher Bestätigung sowie Lizenz- und Drittanbieterhinweise.
+- Setup 0.4.0 wurde auf Windows x64 erfolgreich gebaut; der Nutzer hat damit Deinstallation und Neuinstallation praktisch geprüft. Die Option zum gezielten Löschen der SMD-Konfiguration wurde bewusst nicht destruktiv getestet.
+- Für SMD 7.0.0.4 / Setup 0.4.0 liefen 43 statische Setup-Prüfungen, die Paketprüfung sowie Setup- und Release-Build erfolgreich. Beim anschließenden Update meldete Windows jedoch eine von einem anderen Prozess gesperrte native `libSkiaSharp.dll`; auch der Rollback meldete deshalb einen Zusatzfehler.
+- Setup 0.4.1 und SMD 7.0.0.5 enthalten die hier beschriebene neue DLL-Sperr-/Rollback-Logik. Dieser neue Stand ist noch nicht auf Windows gebaut oder zur Laufzeit getestet.
+- Channel-DataVersion `81`, Artwork-URL-Revision `610`, Metadatenmarker `v48`, ImageEnhancer-Cachekennung `v20` und Gateway `0.9.0` bleiben unverändert, um unnötige Cache-Neuerstellungen zu vermeiden.
+
+## Vorheriger Stand 7.0.0.3 – Setup 0.4.0 Abschluss
+
+7.0.0.3 war der Quellstand, auf dem Setup 0.4.0 finalisiert, unter Windows gebaut und anschließend vom Nutzer durch Deinstallation und Neuinstallation praktisch geprüft wurde. Die Korrekturen aus Setup 0.4.0 und die Validator-Anpassungen wurden in 7.0.0.5 integriert. Setup 0.4.1 ergänzt ausschließlich die neue Update-/Rollback-Absicherung für gemeinsam genutzte SkiaSharp-Dateien. Die SMD-Funktionsbasis blieb unverändert.
+
+## Historischer Stand 7.0.0.2 – Variable Gateway-Ports und Installationsmigration
+
+7.0.0.2 führte die dynamische Gateway-Portmigration ein: Embys bisheriger lokaler HTTP-Port wurde zum Gateway-Client-Port, ein freier Backend-Port wurde gesucht, `PublicPort` blieb unverändert und die Deinstallation stellte den ursprünglichen HTTP-/Proxy-/UPnP-Zustand wieder her. Dieser getestete Stand ist die unveränderte Funktionsbasis von 7.0.0.5.
+
+## 7.0.0.1 – MDBList-Serienbeschreibungen
+
+- Korrektur der Serienlisten-Antwort: `append_to_response=poster,description`; `description` wird in Emby als `Overview` abgebildet, `overview` bleibt Rückfallwert.
+- Die Serien-Einträge gemischter MDBList-Listen erhalten dieselbe Korrektur. Movie-Einträge in gemischten Listen werden im bisherigen Umfang belassen.
+- Beschreibungsmengen werden im bestehenden Diagnosefeld protokolliert. MDBList-Seiten-Cachekennungen wurden passend angehoben.
+- Keine Änderungen an Artworks, Navigationsstruktur, Emby-IDs, Channel-DataVersion `81`, Artwork-URL-Revision `610`, Gateway oder UI.
+
+## 7.0.0.0 – Reines Versionsrelease
+
+- Unveränderter Quell- und Funktionsstand aus 6.0.10; Produkt-/Paketversion sowie Plugin-Assembly-, File- und InformationalVersion wurden auf `7.0.0.0` angehoben; die User-Agent-Versionskennungen verwenden die Major-Version `7`.
+- Keine Funktions-, UI-, Artwork-, Cache- oder Gateway-Konfigurationsänderung gegenüber 6.0.10. Channel-DataVersion `81`, Artwork-URL-Revision `610` und sämtliche Emby-Item-IDs bleiben unverändert.
+
+## Übernommener Funktions- und Artwork-Stand aus 6.0.10
+
+- Der obere Banner `SMART MEDIA DISCOVERY` der Kacheln Benachrichtigungen und Über SMD wurde geometrisch pixelgenau an `nav-filme.png` angeglichen.
+- Nur die beiden zugehörigen PNG-Dateien geändert; die übrigen 18 Artworks sind byte-identisch mit 6.0.9.
+- Cache-Revisionen: neue IDs `notifications-root-v4` und `about-v4`; Channel-DataVersion `81`; Artwork-URL-Revision `610`. Die vorherigen Item-IDs bleiben als Routing-Aliase erhalten.
+- Der Lidarr-Hinweis und alle Funktionsbereiche bleiben unverändert.
+
+## 6.0.9 – Artwork-Korrekturen und Lidarr-Hilfe
+
+- Basiert auf dem 6.0.8-Quellstand und enthält nur die zwei freigegebenen Navigations-Artwork-Korrekturen sowie den gekürzten technischen Lidarr-Hinweis.
+- Neue Hauptkachel-IDs für Benachrichtigungen und Über SMD; vorherige IDs bleiben als Routing-Aliase erhalten.
+- Neue Musik-Hilfe-ID; Channel-DataVersion `80` und Artwork-URL-Revision `609`.
+- Keine Funktionsänderung an Radarr, Sonarr, Lidarr, Benachrichtigungen oder Gateway.
+
+## 6.0.8 – Dokumentationshinweis zur Emby-Lidarr-Darstellung
+
+- Ergänzt die Musik-Hilfe um die technische Erklärung, warum Lidarr-Künstler innerhalb der Emby-Kanalsuche als Foto-Medieneinträge und in der Typanzeige weiterhin als „Video“ erscheinen können. Die Kanal-Schnittstelle bietet keinen nativen Person-/Künstlertyp; Such-, Herz- und Bestandslogik bleiben unverändert.
+- Musik-Hilfe-Item-ID erneuert; Channel-DataVersion `79` bewirkt die Aktualisierung der Hilfebeschreibung. Artwork-URL-Revision bleibt `608`.
+- Produkt-/Paketversion `6.0.8`, Plugin-Assembly `6.0.8.0`. Keine Funktionsänderung an Radarr, Sonarr, Lidarr, Benachrichtigungen oder Gateway.
+
+## 6.0.7 – Lidarr-Fallback und Artwork-Feinschliff (Cache-Fix-Nachlieferung)
+
+- Aktualisiertes Quellpaket derselben Produkt-/Assemblyversion `6.0.7` / `6.0.7.0`; es ist kein Sprung auf `6.0.8`.
+
+- Produkt-/Paketversion `6.0.7`, Plugin-Assembly `6.0.7.0`.
+- Lidarr-Künstlerhistorie: bevorzugte `/api/v1/history/artist`-Route, HTTP-404-Fallback auf die paginierte `/api/v1/history`-Route mit `artistIds`-Filter; strikte Prüfung der zurückgegebenen Künstler-ID.
+- Lidarr-Monitor: einmaliger Fallback-Hinweis und fünfminütiger Retry-/Log-Cooldown nach einem fehlgeschlagenen History-Abruf.
+- Einheitliche gut lesbare Kopfzeile für die Hauptkachel Benachrichtigungen, About-SMD und alle neun Hilfe-Artworks; Film-Popcorn auf drei Artworks in Dunkelblau/Cyan und Weiß/ice-blue angepasst.
+- Channel-DataVersion `78`, Artwork-URL-Revision `608`; geänderte Artwork-Kacheln erhalten neue Emby-Item-IDs, damit vorhandene Primary-Bilder nicht wiederverwendet werden. Unveränderte Serien-/Musik-Hauptkacheln behalten ihre bisherigen IDs. Gateway-/Sucharchitektur, Emby-Ports und Plattformbanner bleiben unverändert.
+
+## 6.0.6 – Navigations-Artwork und dynamische Listen-Cover
+
+- Wartungsrelease auf Basis des letzten 6.0.5-TestFix1-Quellstands; keine neue Produktgeneration.
+- Sechs vorgesehene Hauptbereiche bleiben erhalten. Die Anzeigereihenfolge wird Emby überlassen.
+- Hauptkachel-Artworks für Filme, Serien, Filme + Serien, Musik und Benachrichtigungen; Über SMD und seine neun Hilfe-Unterkacheln bleiben in IDs, Artwork-Zuordnung und damaliger Gestaltung unverändert.
+- Radarr-, Sonarr- und Lidarr-Suche verwenden ein identisches, neutrales `SUCHE`-Artwork.
+- Die Einstiegskacheln in Filme und Serien heißen sichtbar **MDB-Listen** und verwenden dasselbe Artwork. Konfigurationsfeldnamen bleiben kompatibel.
+- Sonstige Listen erhält eigenes festes Artwork.
+- Einzelne MDBList-Film-, Serien- und gemischte Listenordner haben weder eine feste Bild-URL noch eine feste SMD-Artwork-Provider-Zuordnung. Emby kann das erste verfügbare Cover des ersten Listeneintrags verwenden.
+- Einmalige, eng begrenzte Emby-Cachemigration entfernt alte virtuelle MDBList-Ordner, die noch `SmdArtwork=mdblist-root` oder `SmdArtwork=mdblist-list` tragen, damit gespeicherte starre Cover nicht erhalten bleiben.
+- Die alten statischen Ressourcen `mdblist-root.png` und `mdblist-list.png` sind aus dem aktiven Asset-Satz und der Projekt-Einbettung entfernt.
+- Acht Navigations-Artworks, neun Hilfe-Artworks, About-SMD und zwei Fallbackgrafiken (20 PNG-Dateien) sind eingebettet und über die feste Whitelist des internen PNG-Endpunkts verfügbar.
+- Cache-Revisionen: Channel-DataVersion `76`, Artwork-URL `v=606`, Metadatenmarker `v48`, ImageEnhancer `v20`.
+- Originalposter- und Fallbackpfade für Film-, Serien-, Künstler- und Benachrichtigungseinträge bleiben erhalten.
+- Bannerfarben, -typografie und -geometrie unverändert: Radarr orange, Sonarr hellblau, Lidarr grün.
+- Sucharchitektur unverändert: maximal 15.000 ms SMD-Vorwartezeit, danach Emby-Freigabe/Hintergrundfortsetzung; 500-ms-Debounce. Herz-Handoff und Benachrichtigungslogik bleiben erhalten.
+
+## Paketinhalt
+
+- Vollständiger Plugin- und Gateway-Quellcode.
+- 20 eingebettete PNG-Ressourcen.
+- Build-/Installations- und Deinstallationsskripte.
+- Zehn Benutzeranleitungen.
+- `Test-SMD609.ps1`: statische Quelltext- und Paketprüfung.
+- `Test-SMD609-Endpoint.ps1`: Live-Prüfung aller 20 PNG-Endpunkte nach dem Emby-Neustart.
+- Historische Testskripte der Vorversionen bleiben zur Nachvollziehbarkeit enthalten.
+- README, Changelog, Regressionstestplan und Teststatus.
+
+## Paketgrenze
+
+Das ZIP enthält Quellcode und Build-/Installationsskripte, jedoch keine vorgebaute Plugin-DLL oder Gateway-EXE. Der tatsächliche Windows-Build, die Installation und die Emby-/Client-Laufzeittests müssen auf dem Zielrechner ausgeführt werden.
+
+## Release-Rechtstexte
+
+- `LICENSE.md`: SMD-eigene Source-Available-Bereitstellung mit nicht-kommerziellen Nutzungsbedingungen; keine OSI-anerkannte Open-Source-Lizenz.
+- `THIRD-PARTY-NOTICES.md`: Komponentenübersicht und Lizenztexte/-verweise.
+- `ThirdPartyNotices\dotnet\LICENSE.txt` und `ThirdPartyNotices.txt`: von der lokalen .NET-Installation übernommene Runtime-Lizenzdateien.
+- Die genannten Dateien liegen im Release-Verzeichnis; die Rechts- und Hinweisdokumente werden zusätzlich im Root der SMD-Package.zip mitgeführt.
+
+
+## 7.0.0.5 Update-/Rollback-Schutz
+- Identische SkiaSharp-2.88.9-Dateien werden nicht erneut kopiert.
+- Abweichende gemeinsame DLLs werden vor Änderungen auf Dateisperren geprüft.
+- Plugin- und Skia-Dateien werden atomar ausgetauscht und wiederhergestellt.

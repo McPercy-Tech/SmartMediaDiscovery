@@ -1,0 +1,27 @@
+﻿Smart Media Discovery 7.0.0.5 – Release- und Validierungshinweise
+
+Der Quellstand enthält SMD 7.0.0.5 sowie SMD Setup 0.4.1. Die zuvor bestätigten Setup-0.4.0-Abschluss- und Validator-Korrekturen sind integriert. Die neue 0.4.1-Änderung betrifft die Update-/Rollback-Behandlung gemeinsam genutzter SkiaSharp-Dateien.
+
+Ausgangslage aus den vorherigen Windows-Tests:
+- Setup 0.4.0: 43/43 statische Setup-Prüfungen bestanden.
+- Paketprüfung für 7.0.0.4 erfolgreich (102 Pflichtdateien, 20 PNG-Ressourcen, 38 PowerShell-Skripte).
+- Setup 0.4.0 und SMD-Releasepaket erfolgreich gebaut.
+- Nutzerseitige Deinstallation und Neuinstallation mit Setup 0.4.0 erfolgreich.
+- Beim späteren Updateversuch wurde eine von einem anderen Prozess geöffnete native `libSkiaSharp.dll` gemeldet; der frühere Rollbackpfad versuchte diese Datei fälschlich erneut zurückzuschreiben.
+
+In 7.0.0.5 umgesetzt:
+- SkiaSharp-Dateien werden vor einem Update mit den Paketdateien per SHA-256 verglichen.
+- Byte-identische gemeinsame Laufzeiten bleiben unangetastet.
+- Abweichende, gesperrte Laufzeitdateien führen vor Backups und Installationsänderungen zu einem klaren Abbruch.
+- Plugin-/Skia-Dateiaustausch und Wiederherstellung verwenden temporäre Dateien und atomare Dateisystemoperationen.
+- Mutationsflags werden erst nach erfolgreichem Austausch gesetzt.
+- Die direkte Build-Installation verwendet dieselbe Schutzlogik und führt die Sperrprüfung vor Firewalländerungen aus.
+
+Noch nicht durch diese Ausführungsumgebung durchgeführt:
+- Kein Windows-PowerShell-5.1-Lauf der aktualisierten Prüfskripte.
+- Kein .NET-Build oder Windows-Forms-Publish für SMD 7.0.0.5 / Setup 0.4.1.
+- Kein erneuter Emby-Update-, Reparatur- oder Rollback-Laufzeittest mit 7.0.0.5.
+
+Vor einer Freigabe müssen auf Windows x64 `Test-SMDSetup.ps1`, `Verify-Package.ps1`, `Test-SMD705.ps1`, `Build-Setup.ps1` und `Build-ReleasePackage.ps1` erfolgreich ausgeführt werden. Danach ist ein Update mit 7.0.0.5 praktisch zu testen.
+
+Cache-/Artwork-Kennungen bleiben unverändert: Channel-DataVersion 81, Artwork-URL-Revision 610, Metadatenmarker v48 und ImageEnhancer-Cachekennung v20.

@@ -1,0 +1,114 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <AssemblyName>SmartMediaDiscovery.ChannelPoC</AssemblyName>
+    <RootNamespace>SmartMediaDiscovery.ChannelPoC</RootNamespace>
+    <Version>7.0.0.5</Version>
+    <AssemblyVersion>7.0.0.5</AssemblyVersion>
+    <FileVersion>7.0.0.5</FileVersion>
+    <InformationalVersion>7.0.0.5</InformationalVersion>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <!-- Ensure NuGet runtime dependencies are copied beside this plugin assembly. -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="MediaBrowser.Common" Version="4.8.10" />
+    <PackageReference Include="MediaBrowser.Server.Core" Version="4.8.10" />
+    <PackageReference Include="System.Memory" Version="4.6.3" />
+    <PackageReference Include="SkiaSharp" Version="2.88.9" />
+    <!-- Only SkiaSharp is used for raster cover badges. Native x64 code is installed
+         in a private subfolder and preloaded explicitly; never copy it to the plugin root. -->
+    <PackageReference Include="SkiaSharp.NativeAssets.Win32" Version="2.88.9" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\nav-filme.png">
+      <LogicalName>SmartMediaDiscovery.ChannelPoC.Assets.nav-filme.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\nav-serien.png">
+      <LogicalName>SmartMediaDiscovery.ChannelPoC.Assets.nav-serien.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\nav-filme-serien.png">
+      <LogicalName>SmartMediaDiscovery.ChannelPoC.Assets.nav-filme-serien.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\nav-musik.png">
+      <LogicalName>SmartMediaDiscovery.ChannelPoC.Assets.nav-musik.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\nav-benachrichtigungen.png">
+      <LogicalName>SmartMediaDiscovery.ChannelPoC.Assets.nav-benachrichtigungen.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\nav-suche.png">
+      <LogicalName>SmartMediaDiscovery.ChannelPoC.Assets.nav-suche.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\nav-sonstige-listen.png">
+      <LogicalName>SmartMediaDiscovery.ChannelPoC.Assets.nav-sonstige-listen.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\nav-mdblist.png">
+      <LogicalName>SmartMediaDiscovery.ChannelPoC.Assets.nav-mdblist.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\smd-fallback-poster.png">
+      <LogicalName>SmartMediaDiscovery.ChannelPoC.Assets.smd-fallback-poster.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\smd-fallback-photo.png">
+      <LogicalName>SmartMediaDiscovery.ChannelPoC.Assets.smd-fallback-photo.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\about-smd.png">
+      <LogicalName>SmartMediaDiscovery.ChannelPoC.Assets.about-smd.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\help-settings.png">
+      <LogicalName>SmartMediaDiscovery.ChannelPoC.Assets.help-settings.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\help-movies.png">
+      <LogicalName>SmartMediaDiscovery.ChannelPoC.Assets.help-movies.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\help-series.png">
+      <LogicalName>SmartMediaDiscovery.ChannelPoC.Assets.help-series.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\help-music.png">
+      <LogicalName>SmartMediaDiscovery.ChannelPoC.Assets.help-music.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\help-mixed.png">
+      <LogicalName>SmartMediaDiscovery.ChannelPoC.Assets.help-mixed.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\help-global-search.png">
+      <LogicalName>SmartMediaDiscovery.ChannelPoC.Assets.help-global-search.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\help-notifications.png">
+      <LogicalName>SmartMediaDiscovery.ChannelPoC.Assets.help-notifications.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\help-technical.png">
+      <LogicalName>SmartMediaDiscovery.ChannelPoC.Assets.help-technical.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\help-sources.png">
+      <LogicalName>SmartMediaDiscovery.ChannelPoC.Assets.help-sources.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\..\Docs\01-Einstellungen.md">
+      <LogicalName>SmartMediaDiscovery.ChannelPoC.Docs.01-Einstellungen.md</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\..\Docs\02-Filme.md">
+      <LogicalName>SmartMediaDiscovery.ChannelPoC.Docs.02-Filme.md</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\..\Docs\03-Serien.md">
+      <LogicalName>SmartMediaDiscovery.ChannelPoC.Docs.03-Serien.md</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\..\Docs\04-Globale-Suche.md">
+      <LogicalName>SmartMediaDiscovery.ChannelPoC.Docs.04-Globale-Suche.md</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\..\Docs\05-Benachrichtigungen.md">
+      <LogicalName>SmartMediaDiscovery.ChannelPoC.Docs.05-Benachrichtigungen.md</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\..\Docs\06-Technische-Hinweise.md">
+      <LogicalName>SmartMediaDiscovery.ChannelPoC.Docs.06-Technische-Hinweise.md</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\..\Docs\07-Datenquellen.md">
+      <LogicalName>SmartMediaDiscovery.ChannelPoC.Docs.07-Datenquellen.md</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\..\Docs\08-Filme-Serien.md">
+      <LogicalName>SmartMediaDiscovery.ChannelPoC.Docs.08-Filme-Serien.md</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\..\Docs\09-Musik.md">
+      <LogicalName>SmartMediaDiscovery.ChannelPoC.Docs.09-Musik.md</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,25 @@
+﻿Smart Media Discovery 7.0.0.5 – Quell- und Prüfstatus
+
+Bestätigte vorherige Windows-Tests:
+- SMD 7.0.0.3 / Setup 0.4.0: Setup-Dialoge, Update, Reparatur, Deinstallation und Neuinstallation wurden vom Nutzer praktisch geprüft.
+- Setup 0.4.0: 43/43 statische Setup-Prüfungen bestanden.
+- SMD 7.0.0.4: 43/43 Setup-Prüfungen, Paketprüfung und Build-Setup/Build-ReleasePackage waren erfolgreich.
+- Beim anschließenden Aktualisieren trat der in 7.0.0.5 adressierte Fehler mit der gesperrten nativen `libSkiaSharp.dll` auf. Die Rollback-Logik versuchte die unverändert gebliebene, gesperrte DLL unnötig zurückzuschreiben.
+
+Änderungen in 7.0.0.5:
+- Produkt-/Paket-/Plugin-Assemblyversion fortlaufend auf 7.0.0.5 angehoben.
+- Setup-Version unabhängig von der Produktversion auf 0.4.1 angehoben.
+- Statische Tests heißen aktuell `Test-SMD705.ps1` und `Test-SMD705-Endpoint.ps1`.
+- Identische SkiaSharp-2.88.9-Dateien werden anhand SHA-256 erkannt und nicht überschrieben.
+- Abweichende Skia-DLLs werden vor Installationsänderungen exklusiv auf Ersetzbarkeit geprüft.
+- Dateiinstallationen und Rollback-Wiederherstellungen verwenden atomare Dateioperationen.
+- Mutationsflags werden erst nach erfolgreichem atomarem Austausch gesetzt.
+- `Build-And-Install.ps1` verwendet dieselbe Hash-/Sperrabsicherung und prüft vor Firewalländerungen.
+- Cache-/Artwork-Kennungen 81 / 610 / v48 / v20 und Gateway 0.9.0 bleiben unverändert.
+
+Nicht von dieser Ausführungsumgebung durchgeführt:
+- Kein Windows-PowerShell-5.1-Lauf der neuen Prüfskripte.
+- Kein .NET-Build oder Windows-Forms-Publish für 7.0.0.5 / Setup 0.4.1.
+- Kein Emby-Laufzeit- oder Clienttest mit der neu erstellten 7.0.0.5-Ausgabe.
+
+Die vorherigen 7.0.0.4-Ergebnisse werden als Historie bewahrt und nicht als bestandenes Testergebnis von 7.0.0.5 ausgegeben.
