@@ -1,0 +1,81 @@
+name: Fehler melden
+description: Einen reproduzierbaren Fehler in Smart Media Discovery melden
+title: "[Fehler] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Bitte zuerst prüfen, ob der Fehler bereits gemeldet wurde.
+        **Keine API-Schlüssel, Passwörter, Tokens oder privaten URLs einfügen.**
+  - type: input
+    id: smd-version
+    attributes:
+      label: SMD-Version
+      description: Zum Beispiel 7.0.0.5
+      placeholder: 7.0.0.5
+    validations:
+      required: true
+  - type: input
+    id: emby-version
+    attributes:
+      label: Emby-Server-Version
+      placeholder: 4.10.x
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Betroffener Bereich
+      options:
+        - Installation / Setup
+        - Filme / Radarr
+        - Serien / Sonarr
+        - Musik / Lidarr
+        - MDBList
+        - Globale Suche / Gateway
+        - Benachrichtigungen
+        - Artwork / Darstellung
+        - Sonstiges
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Erwartetes Verhalten
+      description: Was sollte passieren?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Tatsächliches Verhalten
+      description: Was passiert stattdessen?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Schritte zur Reproduktion
+      description: Bitte möglichst genau und nummeriert beschreiben.
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Bereinigte Log-Auszüge
+      description: Optional. Vor dem Einfügen persönliche Daten, Tokens und API-Schlüssel entfernen.
+      render: text
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Bestätigung
+      options:
+        - label: Ich habe Zugangsdaten und private Informationen aus Texten, Screenshots und Logs entfernt.
+          required: true
