@@ -1,100 +1,182 @@
-# Smart Media Discovery (SMD)
+# Smart Media Discovery
 
-**Smart Media Discovery erweitert Emby um eine zentrale Entdeckungs- und Suchoberfläche für Filme, Serien und Musik.** SMD verbindet deine Emby-Bibliothek mit Radarr, Sonarr, Lidarr und MDBList. So kannst du neue Inhalte entdecken, Listen durchstöbern, Bestände vergleichen und ausgewählte Titel gezielt an deine Verwaltungsdienste übergeben.
+<p align="center">
+  <img src="assets/smd-github-banner.svg" alt="Smart Media Discovery – Filme, Serien und Musik" width="100%">
+</p>
 
-<sub>Aktuelle Version: **7.0.0.5** · Windows x64 · Emby Server 4.10.x</sub>
+<p align="center">
+  <a href="https://github.com/McPercy-Tech/SmartMediaDiscovery/releases/tag/7.0.0.5"><img src="https://img.shields.io/badge/Release-7.0.0.5-00cfe8?style=for-the-badge" alt="Release 7.0.0.5"></a>
+  <img src="https://img.shields.io/badge/Platform-Windows%20x64-0879cf?style=for-the-badge&logo=windows" alt="Windows x64">
+  <img src="https://img.shields.io/badge/Emby-Server%204.10.x-52b54b?style=for-the-badge" alt="Emby Server 4.10.x">
+  <img src="https://img.shields.io/badge/License-Non--Commercial-6957d5?style=for-the-badge" alt="Non-commercial license">
+</p>
 
-## Was bietet SMD?
+<p align="center">
+  <strong>Mehr entdecken. Besser suchen. Gezielt verwalten.</strong><br>
+  Smart Media Discovery (SMD) erweitert <a href="https://emby.media/">Emby Server</a> um eine zentrale Entdeckungs- und Suchoberfläche für Filme, Serien und Musik.
+</p>
 
-- **Filme:** Entdecken von Filmvorschlägen und Neuheiten, eigene sowie offizielle MDBList-Filmlisten und Suche über Radarr.
-- **Serien:** Serien entdecken, MDBList-Serienlisten durchsuchen und Suchtreffer über Sonarr finden.
-- **Filme + Serien:** Gemeinsame MDBList-Listen mit Filmen und Serien in einer Ansicht.
-- **Musik:** Künstler über Lidarr suchen und den Lidarr-Bestand erkennen.
-- **Globale Emby-Suche:** SMD ergänzt die normale globale Suche um parallele Abfragen bei Radarr, Sonarr und Lidarr. Die normale Emby-Suche bleibt erhalten.
-- **Bestandskennzeichen:** SMD zeigt – soweit der jeweilige Dienst zuverlässig abgefragt werden kann – an, ob ein Film oder eine Serie bereits in Emby beziehungsweise Radarr oder Sonarr vorhanden ist. Bei Künstlern wird ausschließlich der Lidarr-Bestand geprüft.
-- **Gezielte Übergabe:** Filme, Serien und Künstler werden erst nach deiner ausdrücklichen Aktion über das Herz-Favorit-Symbol an Radarr, Sonarr oder Lidarr übergeben. Die Suche selbst fügt nichts automatisch hinzu.
-- **Benachrichtigungen:** SMD verfolgt die über SMD ausgelösten Aufträge in einem gemeinsamen Verlauf. Optionale Emby-Client-Pop-ups sind zusätzlich möglich.
+SMD verbindet Emby mit **Radarr**, **Sonarr**, **Lidarr** und **MDBList**. Du kannst Neuheiten und Empfehlungen entdecken, eigene Listen durchsuchen, Bestände vergleichen und ausgewählte Filme, Serien oder Künstler gezielt an deine Verwaltungsdienste übergeben.
 
-Nicht jede Integration muss eingerichtet werden. Trakt kann optional als zusätzliche Film-Datenquelle verwendet werden.
+> **Aktuelle Version: 7.0.0.5** · Windows 10/11 x64 · Emby Server 4.10.x
+
+## SMD auf einen Blick
+
+<p align="center">
+  <img src="src/SmartMediaDiscovery.ChannelPoC/Assets/nav-filme.png" alt="SMD – Filme" width="18%">
+  <img src="src/SmartMediaDiscovery.ChannelPoC/Assets/nav-serien.png" alt="SMD – Serien" width="18%">
+  <img src="src/SmartMediaDiscovery.ChannelPoC/Assets/nav-filme-serien.png" alt="SMD – Filme und Serien" width="18%">
+  <img src="src/SmartMediaDiscovery.ChannelPoC/Assets/nav-musik.png" alt="SMD – Musik" width="18%">
+  <img src="src/SmartMediaDiscovery.ChannelPoC/Assets/about-smd.png" alt="SMD – Funktionen und Hilfe" width="18%">
+</p>
+
+## Funktionen
+
+| Bereich | Was SMD bietet |
+|---|---|
+| **Filme** | Filmvorschläge und Neuheiten, eigene und offizielle MDBList-Filmlisten, Radarr-Suche und Bestandskennzeichen |
+| **Serien** | Serien entdecken, MDBList-Serienlisten durchsuchen, Sonarr-Suche und Bestandskennzeichen |
+| **Filme + Serien** | Gemeinsame MDBList-Listen mit Filmen und Serien in einer Ansicht – auch gemischte Listen |
+| **Musik** | Künstler über Lidarr suchen und mit dem Lidarr-Künstlerbestand abgleichen |
+| **Globale Suche** | Ergänzt die normale globale Emby-Suche um parallele Suchabfragen bei Radarr, Sonarr und Lidarr |
+| **Benachrichtigungen** | Gemeinsamer Verlauf für Aufträge, die über SMD ausgelöst wurden; optionale Pop-ups auf unterstützten Emby-Clients |
+| **Datenquellen** | MDBList, Wikidata, IMDb-Datenstand und optional Trakt – abhängig vom jeweiligen Bereich |
+
+### Gezielte statt automatische Übergabe
+
+SMD fügt keine Medien allein aufgrund einer Suche hinzu. Die Übergabe erfolgt erst nach einer bewussten Aktion über das Herz-Favorit-Symbol:
+
+- Filme an Radarr
+- Komplette Serien an Sonarr
+- Komplette Künstler an Lidarr
+
+Vorhandene Inhalte werden entsprechend dem jeweiligen Bestandsabgleich berücksichtigt. Bei Künstlern prüft SMD ausschließlich Lidarr; ein Abgleich mit der Emby-Musikbibliothek findet nicht statt.
 
 ## Systemvoraussetzungen
 
 | Komponente | Voraussetzung |
 |---|---|
 | Betriebssystem | Windows 10 oder Windows 11, jeweils 64 Bit |
-| Medienserver | Emby Server 4.10.x (Installationsanleitung: mindestens 4.10.0) |
-| Berechtigungen | Zugriff auf das Windows-Benutzerkonto, unter dem Emby installiert ist |
-| Netzwerk | Emby-Server muss die jeweils eingerichteten Dienste und Datenquellen erreichen können |
+| Medienserver | Emby Server 4.10.x; die Installationsanleitung nennt 4.10.0 als Mindestversion |
+| Zugriff | Zugriff auf das Windows-Benutzerkonto, unter dem Emby installiert ist |
+| Netzwerk | Der Emby-Server muss die eingerichteten Dienste und Datenquellen erreichen können |
 
-**Für normale Anwender nicht erforderlich:**
+**Für die normale Installation nicht erforderlich:**
+
 - kein installiertes .NET SDK
 - keine separat installierte .NET-Runtime
 - keine PowerShell
 - keine Docker-Installation
 
-SMD wird über das eigenständige Windows-x64-Setup installiert. Das Setup bringt die benötigte Laufzeit mit und installiert das SMD-Plugin sowie den zugehörigen Search Gateway in der erkannten Emby-Installation.
+SMD wird über das eigenständige Windows-x64-Setup installiert. Die benötigte Laufzeit ist im Setup enthalten. Es installiert das SMD-Plugin und den zugehörigen Search Gateway in der erkannten Emby-Installation.
 
-### Optionale Dienste und Datenquellen
+### Optionale Integrationen
 
-| Dienst | Zweck |
+Keine dieser Integrationen muss vollständig eingerichtet werden. Du kannst SMD schrittweise konfigurieren.
+
+| Dienst | Aufgabe |
 |---|---|
-| [Radarr](https://radarr.video/) | Filmbestand, Filmsuche und Übernahme ausgewählter Filme |
-| [Sonarr](https://sonarr.tv/) | Serienbestand, Seriensuche und Übernahme ausgewählter Serien |
-| [Lidarr](https://lidarr.audio/) | Künstlerbestand, Künstlersuche und Übernahme ausgewählter Künstler |
-| [MDBList](https://mdblist.com/) | Eigene und offizielle Film- und Serienlisten, auch gemischte Listen |
+| [Radarr](https://radarr.video/) | Filme suchen, Bestand prüfen und ausgewählte Filme übernehmen |
+| [Sonarr](https://sonarr.tv/) | Serien suchen, Bestand prüfen und ausgewählte Serien übernehmen |
+| [Lidarr](https://lidarr.audio/) | Künstler suchen, Lidarr-Bestand prüfen und ausgewählte Künstler übernehmen |
+| [MDBList](https://mdblist.com/) | Eigene und offizielle Film- und Serienlisten einbinden |
 | [Trakt](https://trakt.tv/) | Optionale zusätzliche Filmkategorien |
+| [Emby](https://emby.media/) | Medienserver, Bibliothek, Metadaten und globale Suche |
 
-Die Dienste können einzeln eingerichtet werden. Ihre URLs müssen vom Emby-Server aus erreichbar sein; die API-Schlüssel werden in den SMD-Plugin-Einstellungen hinterlegt.
+Die URLs müssen vom Emby-Server aus erreichbar sein. API-Schlüssel werden in den SMD-Plugin-Einstellungen hinterlegt und in der Oberfläche maskiert dargestellt.
 
 ## Download
 
-**[SMD 7.0.0.5 – Release und Download öffnen](https://github.com/McPercy-Tech/SmartMediaDiscovery/releases/tag/7.0.0.5)**
+<p align="center">
+  <a href="https://github.com/McPercy-Tech/SmartMediaDiscovery/releases/tag/7.0.0.5"><strong>➡ SMD 7.0.0.5 – Release und Download öffnen</strong></a>
+</p>
 
-Das Release enthält das vollständige SMD-Paket. Nach dem Entpacken befindet sich `SMD-Setup.exe` im Hauptverzeichnis. Das Installationspaket `SMD-Package.zip` liegt im Ordner `Release`; das Setup sucht es dort automatisch.
+Das Release enthält das vollständige SMD-Paket. Nach dem Entpacken liegt `SMD-Setup.exe` im Hauptverzeichnis. Das Installationspaket `SMD-Package.zip` befindet sich im Unterordner `Release`; das Setup sucht es dort automatisch.
 
-## Installation in Kürze
+## Installation
 
-1. Release herunterladen und vollständig entpacken.
-2. `SMD-Setup.exe` starten und die Paketprüfung ausführen.
-3. Emby vollständig beenden. Das Setup zeigt an, sobald der Emby-Prozess beendet ist.
-4. **Neu installieren** auswählen und den Anweisungen folgen.
-5. Die Hinweise zur Windows-Firewall lesen und entscheiden, ob SMD die Regeln automatisch einrichten darf.
-6. Nach erfolgreicher Installation Emby starten und SMD unter **Plugins → Smart Media Discovery** konfigurieren.
+1. Das Release herunterladen und vollständig entpacken.
+2. `SMD-Setup.exe` starten.
+3. Im Setup die **Paketprüfung** ausführen.
+4. Emby vollständig beenden. Das Setup erkennt automatisch, sobald der Emby-Prozess beendet ist.
+5. **Neu installieren** auswählen und den angezeigten Schritten folgen.
+6. Den Firewall-Dialog lesen und entscheiden, ob SMD die Regeln automatisch einrichten darf.
+7. Nach erfolgreicher Installation Emby starten und SMD unter **Dashboard → Plugins → Smart Media Discovery** konfigurieren.
 
-Für Aktualisierung, Reparatur und Deinstallation wird ebenfalls das SMD-Setup verwendet. Vor Änderungen erstellt das Setup Sicherungen der betroffenen Dateien und Konfigurationen.
+Dasselbe Setup wird für **Aktualisierung**, **Reparatur** und **Deinstallation** verwendet. Vor Änderungen erstellt es Sicherungen der betroffenen Dateien und Konfigurationen.
 
-### Wichtig: Gateway- und Backend-Port
+Die ausführliche Beschreibung steht in der [Installations- und Bedienungsanleitung](INSTALLATIONSANLEITUNG.md).
 
-Emby-Clients greifen über den **Gateway-Client-Port** auf Emby und SMD zu. Der interne **Backend-Port** ist ausschließlich für die lokale Kommunikation zwischen Gateway und Emby auf demselben PC bestimmt. Er darf weder für andere Geräte im Heimnetz noch im Router beziehungsweise in der FRITZ!Box freigegeben oder weitergeleitet werden.
+### Netzwerk, Gateway und Firewall
 
-Das Setup erklärt die Windows-Firewallregeln vor einer möglichen UAC-Abfrage. Die Router-Portweiterleitung wird nicht automatisch geändert. Weitere Details stehen in der [Installations- und Bedienungsanleitung](INSTALLATIONSANLEITUNG.md).
+Emby-Clients greifen über den **Gateway-Client-Port** auf Emby und SMD zu. Der **interne Backend-Port** ist ausschließlich für die Kommunikation zwischen Gateway und Emby auf demselben PC bestimmt.
+
+- Der Gateway-Client-Port muss für die gewünschten Emby-Clients erreichbar sein.
+- Der interne Backend-Port bleibt lokal und wird durch die Windows-Firewall gegen direkte eingehende Verbindungen geschützt.
+- **Den Backend-Port niemals im Heimnetz freigeben oder im Router beziehungsweise in der FRITZ!Box weiterleiten.**
+- Eine eventuell benötigte Router-Portweiterleitung muss auf den Gateway-Client-Port zeigen. Das Setup verändert keine Routereinstellungen.
+
+Für die automatische Einrichtung der Windows-Firewall ist die Zustimmung zur Windows-UAC-Abfrage erforderlich. Alternativ kann die Firewall manuell eingerichtet werden. Details stehen in [Setup und Sicherheit](Docs/10-Setup-und-Sicherheit.md).
 
 ## Dokumentation
 
-Die ausführlichen Anleitungen liegen im Ordner [Docs](Docs/). Sie sind auch innerhalb von Emby über **Über Smart Media Discovery** erreichbar.
+Die zehn ausführlichen Benutzeranleitungen liegen im Ordner [Docs](Docs/). Die Hilfeartikel sind zusätzlich innerhalb von Emby über **Über Smart Media Discovery** erreichbar.
 
 | Anleitung | Inhalt |
 |---|---|
-| [01 – Einstellungen](Docs/01-Einstellungen.md) | Verbindungen, API-Schlüssel, Listen und Optionen konfigurieren |
-| [02 – Filme](Docs/02-Filme.md) | Filmrubriken, Suche, Bestandskennzeichen und Radarr-Übergabe |
-| [03 – Serien](Docs/03-Serien.md) | Serienrubriken, Suche, Bestandskennzeichen und Sonarr-Übergabe |
-| [04 – Globale Suche](Docs/04-Globale-Suche.md) | Zusammenspiel von Emby-Suche, Radarr, Sonarr und Lidarr |
+| [01 – Einstellungen](Docs/01-Einstellungen.md) | Radarr, Sonarr, Lidarr, MDBList, API-Schlüssel und Optionen |
+| [02 – Filme](Docs/02-Filme.md) | Filmrubriken, Suche, Bestandskennzeichen und Radarr |
+| [03 – Serien](Docs/03-Serien.md) | Serienrubriken, Suche, Bestandskennzeichen und Sonarr |
+| [04 – Globale Suche](Docs/04-Globale-Suche.md) | Emby-Suche und parallele Abfragen bei Radarr, Sonarr und Lidarr |
 | [05 – Benachrichtigungen](Docs/05-Benachrichtigungen.md) | Auftragsverlauf und optionale Emby-Client-Pop-ups |
-| [06 – Technische Hinweise](Docs/06-Technische-Hinweise.md) | Technische Einrichtung, API-Schlüssel und Fehlerdiagnose |
-| [07 – Datenquellen](Docs/07-Datenquellen.md) | Verwendete Datenquellen und Systemintegrationen |
-| [08 – Filme + Serien](Docs/08-Filme-Serien.md) | Gemeinsame Film- und Serienlisten |
+| [06 – Technische Hinweise](Docs/06-Technische-Hinweise.md) | API-Schlüssel, technische Einrichtung und Fehlerdiagnose |
+| [07 – Datenquellen](Docs/07-Datenquellen.md) | Externe Datenquellen und Systemintegrationen |
+| [08 – Filme + Serien](Docs/08-Filme-Serien.md) | Gemeinsame und gemischte MDBList-Listen |
 | [09 – Musik](Docs/09-Musik.md) | Lidarr-Künstlersuche und Künstlerübergabe |
 | [10 – Setup und Sicherheit](Docs/10-Setup-und-Sicherheit.md) | Ports, Firewall, Sicherungen und Sicherheitsverhalten |
 
-Weitere Projektdokumente:
+### Weitere Projektdokumente
+
 - [Installations- und Bedienungsanleitung](INSTALLATIONSANLEITUNG.md)
 - [Änderungshistorie](CHANGELOG.md)
-- [Paketmanifest und Versionsdetails](PACKAGE-MANIFEST.md)
+- [Paketmanifest und Versions-/Prüfstatus](PACKAGE-MANIFEST.md)
 - [Setup-Architektur](SETUP-ARCHITEKTUR.md)
 - [Lizenz und Nutzungsbedingungen](LICENSE.md)
 - [Drittanbieter-Lizenzen und Hinweise](THIRD-PARTY-NOTICES.md)
+- [Mitwirken und Entwickeln](CONTRIBUTING.md)
 
-## Lizenz und Nutzung
+## Häufige Fragen
+
+**Muss ich Radarr, Sonarr und Lidarr installieren?**  
+Nein. Du richtest nur die Dienste ein, die du verwenden möchtest. SMD kann auch ohne eine vollständige Integration genutzt werden.
+
+**Ersetzt SMD die normale Emby-Suche?**  
+Nein. SMD ergänzt die globale Emby-Suche. Die normale Suche bleibt erhalten.
+
+**Fügt SMD beim Suchen automatisch Filme oder Serien hinzu?**  
+Nein. Eine Übergabe erfolgt nur durch eine bewusste Benutzeraktion am jeweiligen Treffer.
+
+**Brauche ich Docker, PowerShell oder ein .NET SDK?**  
+Nein, nicht für die normale Installation. Das eigenständige Setup bringt die benötigte Laufzeit mit.
+
+**Wo finde ich Setup-Protokolle?**  
+Unter `%LOCALAPPDATA%\SmartMediaDiscovery\Setup\logs` im Windows-Benutzerprofil, das das Setup ausführt.
+
+**Bleiben meine Einstellungen bei einem Update erhalten?**  
+Ja. Das Setup übernimmt die vorhandene SMD-Konfiguration einschließlich der gespeicherten API-Schlüssel und Listen. Bei der Deinstallation können die Einstellungen standardmäßig behalten oder gezielt entfernt werden.
+
+## Fehler melden und Funktionen vorschlagen
+
+Bitte prüfe zuerst die Dokumentation und die vorhandenen Issues. Für neue Meldungen gibt es strukturierte Vorlagen:
+
+- [Fehler melden](https://github.com/McPercy-Tech/SmartMediaDiscovery/issues/new?template=bug_report.yml)
+- [Funktionsvorschlag einreichen](https://github.com/McPercy-Tech/SmartMediaDiscovery/issues/new?template=feature_request.yml)
+
+Vor dem Teilen von Screenshots, Logs oder Konfigurationsausschnitten müssen **API-Schlüssel, Tokens, private URLs und persönliche Pfade** entfernt werden.
+
+Pull Requests und Entwicklungsbeiträge sind in [CONTRIBUTING.md](CONTRIBUTING.md) beschrieben.
+
+## Lizenz und Nutzungsbedingungen
 
 Smart Media Discovery ist ein privates Hobbyprojekt. Für die SMD-eigenen Dateien gelten die Bedingungen aus [LICENSE.md](LICENSE.md):
 
@@ -103,8 +185,18 @@ Smart Media Discovery ist ein privates Hobbyprojekt. Für die SMD-eigenen Dateie
 - Veränderte Versionen dürfen kostenlos weitergegeben werden.
 - **Verkauf, kostenpflichtige Lizenzen und kommerzielle Verwertung sind nicht erlaubt.**
 
-SMD ist damit **Source-Available mit nicht-kommerziellen Bedingungen**, keine OSI-anerkannte Open-Source-Lizenz. Für enthaltene Drittanbieter-Komponenten gelten deren jeweilige Lizenzbedingungen; siehe [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+SMD ist **Source-Available mit nicht-kommerziellen Bedingungen**, keine OSI-anerkannte Open-Source-Lizenz. Für enthaltene Drittanbieter-Komponenten gelten deren jeweilige Lizenzbedingungen; siehe [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
-## Entwickler
+## Entwicklung
 
-Wer SMD selbst aus dem Quellcode bauen möchte, benötigt Windows x64 und **.NET SDK 10 oder neuer**. Die Build- und Prüfscripte sowie die Entwicklungsabläufe sind in der Installationsanleitung und den Projektdokumenten beschrieben. Diese Entwicklungswerkzeuge sind für die normale Installation nicht erforderlich.
+Wer SMD selbst aus dem Quellcode bauen möchte, benötigt Windows x64 und **.NET SDK 10 oder neuer**. Die Build- und Prüfscripte befinden sich im Projektstamm:
+
+| Skript | Zweck |
+|---|---|
+| `Build-And-Install.ps1` | Entwicklungs-Build mit direkter Installation |
+| `Build-ReleasePackage.ps1` | Erstellt `Release/SMD-Package.zip` |
+| `Build-Setup.ps1` | Erstellt die eigenständige Setup-EXE |
+| `Test-SMDSetup.ps1` | Statische Setup-Quellcodeprüfungen |
+| `Verify-Package.ps1` | Prüft Paketvollständigkeit und Release-Verträge |
+
+Build-, Test- und Laufzeitstände der jeweiligen Version werden im [Paketmanifest](PACKAGE-MANIFEST.md) dokumentiert. Diese Entwicklungswerkzeuge sind für normale Anwender nicht erforderlich.
