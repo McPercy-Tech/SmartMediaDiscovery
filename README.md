@@ -174,7 +174,7 @@ Bitte prüfe zuerst die Dokumentation und die vorhandenen Issues. Für neue Meld
 
 Vor dem Teilen von Screenshots, Logs oder Konfigurationsausschnitten müssen **API-Schlüssel, Tokens, private URLs und persönliche Pfade** entfernt werden.
 
-Pull Requests und Entwicklungsbeiträge sind in [CONTRIBUTING.md](CONTRIBUTING.md) beschrieben.
+Pull Requests und Entwicklungsbeiträge sind in [CONTRIBUTING.md](CONTRIBUTING.md) beschrieben. Weitere Hinweise gibt es in [Hilfe und Support](SUPPORT.md) und in der [Sicherheitsrichtlinie](SECURITY.md).
 
 ## Lizenz und Nutzungsbedingungen
 
