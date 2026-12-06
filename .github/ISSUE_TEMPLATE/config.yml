@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Installations- und Bedienungsanleitung
+    url: https://github.com/McPercy-Tech/SmartMediaDiscovery/blob/main/INSTALLATIONSANLEITUNG.md
+    about: Bitte vor einer Installations- oder Updatefrage zuerst die Anleitung prüfen.
+  - name: Dokumentation
+    url: https://github.com/McPercy-Tech/SmartMediaDiscovery/tree/main/Docs
+    about: Die zehn Benutzeranleitungen direkt im Repository.
