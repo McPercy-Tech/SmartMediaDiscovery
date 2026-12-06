@@ -1,0 +1,20 @@
+changelog:
+  exclude:
+    labels:
+      - duplicate
+      - invalid
+      - question
+      - wontfix
+  categories:
+    - title: "✨ Neue Funktionen"
+      labels:
+        - enhancement
+    - title: "🐛 Fehlerbehebungen"
+      labels:
+        - bug
+    - title: "📚 Dokumentation"
+      labels:
+        - documentation
+    - title: "🔧 Weitere Änderungen"
+      labels:
+        - "*"
