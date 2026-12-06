@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">Smart Media Discovery</title>
+  <desc id="desc">Neon-cyan media discovery emblem with compass, film, television, music and search symbols.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#06172a"/><stop offset=".55" stop-color="#020b18"/><stop offset="1" stop-color="#001426"/>
+    </linearGradient>
+    <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9bfaff"/><stop offset=".42" stop-color="#00d9f2"/><stop offset="1" stop-color="#0879cf"/>
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop offset="0" stop-color="#00d9f2" stop-opacity=".24"/><stop offset="1" stop-color="#00d9f2" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="9" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="1600" height="900" rx="28" fill="url(#bg)"/>
+  <ellipse cx="800" cy="320" rx="560" ry="360" fill="url(#halo)"/>
+  <g fill="none" stroke="url(#cyan)" stroke-width="8" opacity=".8" filter="url(#glow)">
+    <path d="M-60 170 C210 290 225 455 520 470" opacity=".45"/>
+    <path d="M1660 170 C1390 290 1375 455 1080 470" opacity=".45"/>
+    <path d="M-70 735 C260 620 400 650 620 730 S1180 820 1670 650" opacity=".55"/>
+  </g>
+  <g fill="none" stroke="#087fc1" stroke-width="18" opacity=".45">
+    <path d="M-45 155 L355 300 L328 374 L-72 229 Z"/>
+    <path d="M1645 155 L1245 300 L1272 374 L1672 229 Z"/>
+  </g>
+  <g fill="#06172a" stroke="#0aaee0" stroke-width="7" opacity=".9">
+    <circle cx="500" cy="205" r="112"/><circle cx="1100" cy="205" r="112"/>
+    <circle cx="500" cy="425" r="112"/><circle cx="1100" cy="425" r="112"/>
+  </g>
+  <g stroke="#a9faff" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" fill="none" filter="url(#glow)">
+    <g transform="translate(500 205)">
+      <path d="M-57 -33 L58 -33 L58 50 L-57 50 Z"/>
+      <path d="M-45 -48 L-10 -69 L14 -48 L49 -69 L68 -48"/>
+      <path d="M-12 -14 L28 9 L-12 32 Z" fill="#a9faff" stroke="none"/>
+    </g>
+    <g transform="translate(1100 205)">
+      <rect x="-62" y="-44" width="124" height="86" rx="10"/>
+      <path d="M-28 -60 L-42 -76 M28 -60 L42 -76 M-28 57 L28 57"/>
+      <path d="M-13 -21 L25 0 L-13 22 Z" fill="#a9faff" stroke="none"/>
+    </g>
+    <g transform="translate(500 425)">
+      <path d="M-66 12 V-8 A66 66 0 0 1 66 -8 V12"/>
+      <rect x="-77" y="0" width="28" height="62" rx="13" fill="#a9faff" stroke="none"/>
+      <rect x="49" y="0" width="28" height="62" rx="13" fill="#a9faff" stroke="none"/>
+      <path d="M-5 -2 V45 L-37 60 V18 Z" fill="#a9faff" stroke="none"/>
+    </g>
+    <g transform="translate(1100 425)">
+      <circle cx="-12" cy="-12" r="49"/>
+      <path d="M22 22 L75 75"/>
+    </g>
+  </g>
+  <g filter="url(#glow)">
+    <circle cx="800" cy="315" r="210" fill="#031a2d" stroke="url(#cyan)" stroke-width="15"/>
+    <circle cx="800" cy="315" r="165" fill="none" stroke="#0b78b7" stroke-width="7" stroke-dasharray="20 18"/>
+    <path d="M800 160 L835 315 L800 470 L765 315 Z" fill="#e1fbff"/>
+    <path d="M645 315 L800 280 L955 315 L800 350 Z" fill="url(#cyan)"/>
+    <circle cx="800" cy="315" r="26" fill="#02111f" stroke="#8cf7ff" stroke-width="8"/>
+  </g>
+  <g stroke="url(#cyan)" stroke-width="8" fill="none" opacity=".8">
+    <path d="M610 205 L685 250 M990 250 L1065 205 M610 425 L685 380 M990 380 L1065 425"/>
+  </g>
+  <text x="800" y="665" text-anchor="middle" fill="#f3fbff" font-family="Arial, Helvetica, sans-serif" font-size="82" font-weight="700" letter-spacing="2">SMART MEDIA DISCOVERY</text>
+  <path d="M190 712 H1410" stroke="url(#cyan)" stroke-width="8" filter="url(#glow)"/>
+  <text x="800" y="805" text-anchor="middle" fill="#d9f6ff" font-family="Arial, Helvetica, sans-serif" font-size="46" font-weight="500" letter-spacing="15">FILME  •  SERIEN  •  MUSIK</text>
+</svg>
