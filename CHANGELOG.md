@@ -1,13 +1,15 @@
 ﻿# Changelog – Smart Media Discovery
 
-## 7.0.0.7 – MDBList-Film-Item-IDs und Metadatenübernahme
+## 7.0.0.7 – MDBList-Film-Item-IDs und lokalisierte Metadaten
 
 - Normale und gemischte MDBList-Filmlisten übergeben die stabile FolderKey-Listenkennung an denselben bestehenden Film-Erzeugungspfad wie die Serienlisten.
 - Film-Item-IDs enthalten jetzt die Listenkennung statt nur den Anzeigenamen. Gleichnamige Listen verschiedener MDBList-Benutzer erzeugen dadurch getrennte Emby-Kanaleinträge.
-- MDBList-Filme erhalten einen separaten einmaligen Metadaten-Refresh-Marker metadata-refresh-mdblist-v1, je Listenkennung und Film-ID. Bereits vorhandene Filme werden dadurch mit dem aktualisierten MDBList-Überblick erneut an Emby übergeben.
+- MDBList-Filme erhalten einen separaten Metadaten-Refresh-Marker `metadata-refresh-mdblist-v2`, je Listenkennung und Film-ID. Der neue Marker fordert den Metadatenlauf erneut an, auch wenn ein vorheriger 7.0.0.7-Test den v1-Marker bereits angelegt hatte.
+- Normale MDBList-Filmlisten fordern keine Beschreibung mehr an. MDBList liefert weiterhin Listenmitgliedschaft, Film-IDs und Poster; die Film-Overview-Beschreibung wird bewusst leer gelassen.
+- In gemischten MDBList-Listen wird eine Beschreibung weiterhin für Serien übernommen, für Filme dagegen bewusst ignoriert. So bleibt die bestehende Serienbehandlung erhalten.
+- Emby kann das leere Film-Overview anhand der Provider-IDs mit den konfigurierten Metadatenanbietern und der eingestellten Sprache befüllen. `Overview` wird nicht gesperrt; das tatsächliche Ergebnis muss nach dem Windows-Build in Emby geprüft werden.
 - Andere Filmquellen behalten unverändert ihren bestehenden Metadaten-Refresh-Pfad v48; Serienverarbeitung und Serien-IDs bleiben unverändert.
-- Overview wird ausdrücklich nicht gesperrt. Embys Metadatenanbieter dürfen den anfänglichen MDBList-Text später verbessern oder beispielsweise durch eine deutsche Beschreibung ersetzen.
-- Neue per-Film-Diagnose SMD-MDBLIST-MOVIE-ITEM protokolliert Listenkennung, eindeutige Item-ID, Vorhandensein/Länge der Beschreibung sowie die ForceUpdate-Entscheidung, ohne den Beschreibungstext selbst ins Log zu schreiben.
+- Die Diagnose `SMD-MDBLIST-MOVIE-ITEM` protokolliert Listenkennung, eindeutige Item-ID, dass MDBList-Overview ignoriert wird, das für Emby leere Overview-Feld und die `ForceUpdate`-Entscheidung, ohne Beschreibungstext ins Log zu schreiben.
 - Channel-DataVersion 81, Artwork-URL-Revision 610, ImageEnhancer-Cachekennung v20, Gateway 0.9.0, bestehender Refreshmarker v48 für andere Filmquellen, Artworks und UI bleiben unverändert.
 - Produkt-/Paket-/Plugin-Assemblyversion auf 7.0.0.7 angehoben; SMD Setup bleibt bei 0.4.1.
 - Test-SMD707.ps1 ergänzt statische Regressionstests für Listen-IDs, Refreshmarker, offene Overview-Aktualisierung und Versionierung.
