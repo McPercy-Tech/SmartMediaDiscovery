@@ -20,7 +20,7 @@ function Check([string]$Name, [bool]$Ok, [string]$Detail) {
     }
 }
 
-Write-Host 'Smart Media Discovery 7.0.0.7 – MDBList-Filmidentität und Metadaten-Refresh' -ForegroundColor Cyan
+Write-Host 'Smart Media Discovery 7.0.0.7 – MDBList-Filmidentität und lokalisierte Emby-Metadaten' -ForegroundColor Cyan
 Write-Host 'Read-only: Es werden keine Emby-Einstellungen, Ports oder Dateien geändert.' -ForegroundColor Gray
 
 try {
@@ -48,21 +48,22 @@ try {
         $releaseBuilder.Contains('$PluginAssemblyVersion = ''7.0.0.7''')
     ) 'Paket, Projekt, Assembly und beide Buildwege verwenden 7.0.0.7'
 
-    Check 'Normale MDBList-Filmlisten übernehmen die Beschreibung' (
-        $movieClient.Contains('/movie/poster-description-v3/') -and
-        $movieClient.Contains('&append_to_response=poster,description') -and
-        $movieClient.Contains('Overview = string.IsNullOrWhiteSpace(raw.Description) ? raw.Overview : raw.Description') -and
-        $movieClient.Contains('[DataMember(Name = "description")] public string Description { get; set; }') -and
-        $movieClient.Contains('[DataMember(Name = "overview")] public string Overview { get; set; }')
-    ) 'description wird angefordert, deserialisiert und mit overview-Fallback übernommen'
+    Check 'Normale MDBList-Filmlisten liefern keine sprachuneindeutige Beschreibung' (
+        $movieClient.Contains('/movie/poster-only-v1/') -and
+        $movieClient.Contains('&append_to_response=poster') -and
+        -not $movieClient.Contains('&append_to_response=poster,description') -and
+        $movieClient.Contains('Overview = null,') -and
+        -not $movieClient.Contains('raw.Description')
+    ) 'Es werden nur Listen-/Film-IDs und Poster übernommen; das Film-Overview bleibt Emby vorbehalten'
 
-    Check 'Gemischte MDBList-Filmlisten übernehmen die Beschreibung' (
-        $mixedClient.Contains('/unified-array/poster-description-v4/') -and
+    Check 'Gemischte Listen ignorieren MDBList-Beschreibungen nur bei Filmen' (
+        $mixedClient.Contains('/unified-array/poster-description-series-v1/') -and
         $mixedClient.Contains('&unified=true&append_to_response=poster,description') -and
-        $mixedClient.Contains('Overview = string.IsNullOrWhiteSpace(raw.Description) ? raw.Overview : raw.Description') -and
-        $mixedClient.Contains('Filmbeschreibungen=') -and
-        $mixedClient.Contains('Serienbeschreibungen=')
-    ) 'Der Filmzweig verwirft description nicht mehr; Serienpfad bleibt diagnostiziert'
+        $mixedClient.Contains('Overview = null,') -and
+        $mixedClient.Contains('Film-Overview=bewusst_ignoriert') -and
+        $mixedClient.Contains('Serienbeschreibungen=') -and
+        $mixedClient.Contains('Overview = string.IsNullOrWhiteSpace(raw.Description) ? raw.Overview : raw.Description')
+    ) 'Film-Overview bleibt leer für Emby; Serienbeschreibungen bleiben unverändert'
 
     Check 'Normale und gemischte Filmlisten übergeben ihre Listenkennung' (
         $channel.Contains('CreateMovieItem(movie, presence, source, list.FolderKey)') -and
@@ -73,31 +74,32 @@ try {
     ) 'Film-Item-IDs sind pro konfigurierter MDBList eindeutig, auch bei gleichem Listennamen'
 
     Check 'MDBList-Filme erhalten einen eigenen einmaligen Metadaten-Refresh' (
-        $channel.Contains('metadata-refresh-mdblist-v1') -and
+        $channel.Contains('metadata-refresh-mdblist-v2') -and
         $channel.Contains('var metadataRefreshKey = hasMDBListFolderKey ? listItemKey + "-" + itemId : itemId;') -and
         $channel.Contains('var forceMetadataRefresh = ShouldRequestMetadataRefresh(metadataRefreshKey, metadataRefreshMarker);') -and
         $channel.Contains('private static bool ShouldRequestMetadataRefresh(string itemId, string markerFolderName)') -and
         $channel.Contains('Path.Combine(dataFolder, markerFolderName)')
     ) 'Refresh-Marker ist pro Liste und Film getrennt; v48 bleibt für andere Filmquellen erhalten'
 
-    Check 'Emby darf Beschreibungen weiterhin aktualisieren' (
-        $channel.Contains('Overview = string.IsNullOrWhiteSpace(movie.Overview) ? null : movie.Overview,') -and
-        $channel.Contains('Emby''s providers remain free to enrich or replace Overview later') -and
+    Check 'MDBList-Film-Overview bleibt für Embys Sprach-Metadaten leer' (
+        $channel.Contains('Overview = isMDBListSource || string.IsNullOrWhiteSpace(movie.Overview) ? null : movie.Overview,') -and
+        $channel.Contains('MDBList Overview is deliberately left empty') -and
         -not $channel.Contains('LockedFields = new[] { MetadataFields.Overview')
-    ) 'Overview wird nicht gesperrt; spätere deutsche Provider-Beschreibungen bleiben möglich'
+    ) 'MDBList setzt keine englische Beschreibung; Overview wird nicht gesperrt und bleibt Emby vorbehalten'
 
-    Check 'Pro Film wird eine konkrete Übernahme-Diagnose protokolliert' (
+    Check 'Pro Film wird die Sprachstrategie protokolliert' (
         $channel.Contains('SMD-MDBLIST-MOVIE-ITEM:') -and
-        $channel.Contains('BeschreibungZeichen={4}') -and
-        $channel.Contains('ForceUpdate={5}') -and
-        $channel.Contains('Metadatenmarker={6}')
-    ) 'Log zeigt Listenkennung, Item-ID, Beschreibungsvorhandensein und Refresh-Entscheidung'
+        $channel.Contains('MDBListOverview=ignoriert') -and
+        $channel.Contains('EmbyOverview=leer') -and
+        $channel.Contains('ForceUpdate={3}') -and
+        $channel.Contains('Metadatenmarker={4}')
+    ) 'Log weist explizit aus, dass MDBList-Overview ignoriert und Emby die Beschreibung überlassen wird'
 
     Check 'Bestehende Cache- und Artwork-Kennungen bleiben erhalten' (
         $version.Contains('Channel-DataVersion 81') -and
         $version.Contains('Artwork-URL-Revision 610') -and
         $version.Contains('Metadatenmarker v48 (übrige Filmquellen)') -and
-        $version.Contains('MDBList-Metadatenmarker v1') -and
+        $version.Contains('MDBList-Metadatenmarker v2') -and
         $version.Contains('ImageEnhancer-Cachekennung v20')
     ) 'Kein globaler DataVersion-/Artwork-Reset; separater MDBList-Marker'
 
@@ -111,7 +113,7 @@ try {
     ) 'Bestehender Copy-Item-Installations- und Rollbackweg bleibt unverändert'
 
     Check 'Changelog dokumentiert die 7.0.0.7-Korrektur' (
-        $changelog.Contains('## 7.0.0.7 – MDBList-Film-Item-IDs und Metadatenübernahme') -and
+        $changelog.Contains('## 7.0.0.7 – MDBList-Film-Item-IDs und lokalisierte Metadaten') -and
         $changelog.Contains('Test-SMD707.ps1')
     ) 'Änderungen und Zielsystem-Abnahmegrenze sind dokumentiert'
 }
