@@ -1204,7 +1204,7 @@ namespace SmartMediaDiscovery.ChannelPoC
             // its own one-time marker, keyed by list and title ID, so already cached items
             // receive the newly supplied description without resetting unrelated films.
             var metadataRefreshKey = hasMDBListFolderKey ? listItemKey + "-" + itemId : itemId;
-            var metadataRefreshMarker = hasMDBListFolderKey ? "metadata-refresh-mdblist-v1" : "metadata-refresh-v48";
+            var metadataRefreshMarker = hasMDBListFolderKey ? "metadata-refresh-mdblist-v2" : "metadata-refresh-v48";
             var forceMetadataRefresh = ShouldRequestMetadataRefresh(metadataRefreshKey, metadataRefreshMarker);
             var embyDetail = presence.DescribeEmbyMatch(movie);
             var radarrDetail = presence.DescribeRadarrMatch(movie);
@@ -1217,10 +1217,8 @@ namespace SmartMediaDiscovery.ChannelPoC
                 presence.RadarrSnapshotStale, (int)presence.RadarrSnapshotAge.TotalSeconds);
             if (isMDBListSource)
             {
-                _logger.Info("SMD-MDBLIST-MOVIE-ITEM: Titel={0} | ListFolderKey={1} | ItemId={2} | Beschreibung={3} | BeschreibungZeichen={4} | ForceUpdate={5} | Metadatenmarker={6}",
+                _logger.Info("SMD-MDBLIST-MOVIE-ITEM: Titel={0} | ListFolderKey={1} | ItemId={2} | MDBListOverview=ignoriert | EmbyOverview=leer | ForceUpdate={3} | Metadatenmarker={4}",
                     displayTitle, listItemKey ?? "-", channelItemId,
-                    string.IsNullOrWhiteSpace(movie.Overview) ? "fehlt" : "vorhanden",
-                    string.IsNullOrWhiteSpace(movie.Overview) ? 0 : movie.Overview.Length,
                     forceMetadataRefresh, metadataRefreshMarker);
                 _logger.Info("SMD-POSTER: Titel={0} | Quelle=MDBList | PosterUrl={1} | ChannelImageUrl={2} | TMDb={3}",
                     displayTitle,
@@ -1239,9 +1237,10 @@ namespace SmartMediaDiscovery.ChannelPoC
                 Id = channelItemId,
                 Name = MoviePresenceService.StripDisplayYearSuffix(movie.Title, year),
                 OriginalTitle = string.IsNullOrWhiteSpace(movie.OriginalTitle) ? null : MoviePresenceService.StripDisplayYearSuffix(movie.OriginalTitle, year),
-                // Use Wikidata's short description as an immediate fallback while
-                // Emby's full metadata providers continue enriching the item.
-                Overview = string.IsNullOrWhiteSpace(movie.Overview) ? null : movie.Overview,
+                // MDBList movie descriptions are not language-selected, so never seed
+                // Emby with their potentially English text. Keep the field empty for its
+                // configured metadata providers; other sources retain their short fallback.
+                Overview = isMDBListSource || string.IsNullOrWhiteSpace(movie.Overview) ? null : movie.Overview,
                 Type = ChannelItemType.Media,
                 MediaType = ChannelMediaType.Video,
                 ContentType = ChannelMediaContentType.Movie,
@@ -1254,10 +1253,10 @@ namespace SmartMediaDiscovery.ChannelPoC
                 ImageUrl = !string.IsNullOrWhiteSpace(movie.ImageUrl) ? movie.ImageUrl.Trim() : SmdArtworkUrls.GetFallbackPosterUrl(),
                 DateCreated = DateTimeOffset.UtcNow,
                 DateModified = DateTimeOffset.UtcNow,
-                // Emby's providers remain free to enrich or replace Overview later (for example,
-                // replacing an initial English MDBList description with a German description).
-                // MDBList uses its list-scoped v1 marker for one fresh provider pass; all other
-                // movie discovery sources retain the established v48 refresh policy.
+                // MDBList Overview is deliberately left empty so Emby's configured providers
+                // can supply the server-language description. No Overview field lock is applied.
+                // The list-scoped v2 marker requests a fresh metadata pass; other movie sources
+                // retain the established v48 refresh policy.
                 ForceUpdate = forceMetadataRefresh,
                 ProviderIds = providerIds
             };
