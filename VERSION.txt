@@ -1,6 +1,6 @@
-﻿7.0.0.5
-Plugin Assembly 7.0.0.5
-Paketstand 7.0.0.5
+﻿7.0.0.6
+Plugin Assembly 7.0.0.6
+Paketstand 7.0.0.6
 Channel-DataVersion 81
 Artwork-URL-Revision 610
 Metadatenmarker v48
