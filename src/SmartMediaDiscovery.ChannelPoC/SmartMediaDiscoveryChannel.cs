@@ -773,8 +773,9 @@ namespace SmartMediaDiscovery.ChannelPoC
                 var pageMovies = response.Results.Skip(skip).Take(requestedCount)
                     .Where(movie => movie != null && !string.IsNullOrWhiteSpace(movie.Title)).ToList();
                 var posterCount = pageMovies.Count(movie => !string.IsNullOrWhiteSpace(movie.ImageUrl));
-                _logger.Info("SMD-MDBLIST POSTER PAGE: Liste={0} | Filme={1} | PosterUrls={2} | OhnePosterUrl={3} | AppendToResponse=poster | Parser={4}",
+                _logger.Info("SMD-MDBLIST POSTER/DESCRIPTION PAGE: Liste={0} | Filme={1} | PosterUrls={2} | OhnePosterUrl={3} | Beschreibungen={4} | AppendToResponse=poster,description | Parser={5}",
                     list.Name ?? list.Slug, pageMovies.Count, posterCount, pageMovies.Count - posterCount,
+                    pageMovies.Count(movie => !string.IsNullOrWhiteSpace(movie.Overview)),
                     response.PosterExtractionDiagnostic ?? "keine Diagnose");
                 var items = pageMovies.Select(movie => CreateMovieItem(movie, presence, source)).ToList();
                 return new ChannelItemResult { Items = items, TotalRecordCount = response.TotalResults };

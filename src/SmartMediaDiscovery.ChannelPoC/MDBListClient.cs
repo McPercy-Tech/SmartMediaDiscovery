@@ -16,7 +16,7 @@ namespace SmartMediaDiscovery.ChannelPoC
     /// <summary>
     /// Read-only integration for public MDBList movie lists. List membership and IDs
     /// are imported, together with MDBList's optional poster URL as an artwork fallback.
-    /// Embby's metadata providers remain responsible for title metadata and plot text.
+    /// MDBList descriptions are copied to the initial channel overview; Emby may still enrich the item metadata.
     /// </summary>
     internal static class MDBListClient
     {
@@ -279,7 +279,7 @@ namespace SmartMediaDiscovery.ChannelPoC
             if (string.IsNullOrWhiteSpace(list.Name))
                 GetListMetadata(list, apiKey, cancellationToken);
             offset = Math.Max(0, offset);
-            var cacheKey = (list.CanonicalUrl ?? (list.Username + "/" + list.Slug)) + "/movie/poster-v2/" + offset.ToString(CultureInfo.InvariantCulture);
+            var cacheKey = (list.CanonicalUrl ?? (list.Username + "/" + list.Slug)) + "/movie/poster-description-v3/" + offset.ToString(CultureInfo.InvariantCulture);
             CacheEntry cached;
             lock (CacheLock)
             {
@@ -295,7 +295,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                       "&limit=" + PageSize.ToString(CultureInfo.InvariantCulture) +
                       "&offset=" + offset.ToString(CultureInfo.InvariantCulture) +
                       (list.IsOfficial ? "&mediatype=movie" : string.Empty) +
-                      "&append_to_response=poster";
+                      "&append_to_response=poster,description";
             var request = (HttpWebRequest)WebRequest.Create(url);
             request.Method = "GET";
             request.Accept = "application/json";
@@ -347,10 +347,9 @@ namespace SmartMediaDiscovery.ChannelPoC
                         {
                             Title = raw.Title.Trim(),
                             Year = raw.ReleaseYear > 0 ? (int?)raw.ReleaseYear : null,
-                            // Keep MDBList descriptions out of Emby's metadata. A poster
-                            // URL is different: it is a direct artwork fallback for items
-                            // where Emby's own asynchronous provider has no image.
-                            Overview = null,
+                            // Provide MDBList's description immediately so the first
+                            // channel render already has a plot; retain overview as fallback.
+                            Overview = string.IsNullOrWhiteSpace(raw.Description) ? raw.Overview : raw.Description,
                             ImageUrl = posterUrl,
                             Ids = new DiscoveryMovieIds { Imdb = imdb, Tmdb = tmdb, Trakt = 0 },
                             SourceId = tmdb.HasValue ? "tmdb-" + tmdb.Value.ToString(CultureInfo.InvariantCulture) :
@@ -369,7 +368,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                 {
                     Results = movies,
                     TotalResults = total,
-                    PosterExtractionDiagnostic = posterExtractionDiagnostic
+                    PosterExtractionDiagnostic = posterExtractionDiagnostic + " | Filmbeschreibungen=" + movies.Count(x => !string.IsNullOrWhiteSpace(x.Overview)).ToString(CultureInfo.InvariantCulture)
                 };
                 lock (CacheLock)
                     PageCache[cacheKey] = new CacheEntry { Response = result, ExpiresUtc = DateTime.UtcNow.Add(CacheDuration) };
@@ -521,6 +520,8 @@ namespace SmartMediaDiscovery.ChannelPoC
             [DataMember(Name = "imdb_id")] public string ImdbId { get; set; }
             [DataMember(Name = "tmdb_id")] public int? TmdbId { get; set; }
             [DataMember(Name = "release_year")] public int ReleaseYear { get; set; }
+            [DataMember(Name = "overview")] public string Overview { get; set; }
+            [DataMember(Name = "description")] public string Description { get; set; }
             // Poster artwork is extracted from the raw JSON separately. This keeps
             // the list contract tolerant of either a string or nested poster object.
             [DataMember(Name = "ids")] public MDBListMovieIds Ids { get; set; }
