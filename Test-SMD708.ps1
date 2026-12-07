@@ -113,7 +113,7 @@ try {
     ) 'Bestehender Copy-Item-Installations- und Rollbackweg bleibt unverändert'
 
     Check 'Changelog dokumentiert die 7.0.0.8-Korrektur' (
-        $changelog.Contains('## 7.0.0.8 – MDBList-Film-Item-IDs und lokalisierte Metadaten') -and
+        $changelog.Contains('## 7.0.0.8 – Sprachrichtige MDBList-Film-Inhaltsangaben über Emby') -and
         $changelog.Contains('Test-SMD708.ps1')
     ) 'Änderungen und Zielsystem-Abnahmegrenze sind dokumentiert'
 }
