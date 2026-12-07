@@ -1,13 +1,13 @@
 ﻿# Paketmanifest – Smart Media Discovery 7.0.0.5
 
-> **Aktueller Quellstand auf `main`: 7.0.0.6 (noch nicht als Binärpaket veröffentlicht).** Die weiter unten beschriebene `Release/SMD-Package.zip` und `SMD-Setup.exe` sind weiterhin die zuletzt erzeugten Artefakte von 7.0.0.5. Nach Build und Zielsystemtests muss das Release-Paket neu erstellt und die Manifest-/Release-Angaben aktualisiert werden.
+> **Aktueller Quellstand auf `main`: 7.0.0.7 (noch nicht als Binärpaket veröffentlicht).** Die weiter unten beschriebene `Release/SMD-Package.zip` und `SMD-Setup.exe` sind weiterhin die zuletzt erzeugten Artefakte von 7.0.0.5. Nach Build und Zielsystemtests muss das Release-Paket neu erstellt und die Manifest-/Release-Angaben aktualisiert werden.
 
 - Paketversion: `7.0.0.5`
 - Plugin-Assembly: `SmartMediaDiscovery.ChannelPoC.dll`, Version `7.0.0.5`
 - Setup-interne Version: `0.4.1` (eigenständige Windows-x64-Anwendung)
 - Channel-DataVersion: `81` (unverändert, kein Cache-Reset)
 - Artwork-URL-Revision: `610` (unverändert)
-- Metadatenmarker: `v48` (unverändert)
+- Metadatenmarker: `v48` für übrige Filmquellen (unverändert); zusätzlicher MDBList-Metadatenmarker: `metadata-refresh-mdblist-v1`
 - ImageEnhancer-Cachekennung: `v20` (unverändert)
 - Gateway: `SMD.SearchGateway`, Version `0.9.0` (unveränderter Begleitprozess)
 - Zielsystem: Emby Server `4.10.x`, Windows x64
@@ -18,9 +18,19 @@
 - Setup-Funktionen: Installieren, Aktualisieren, Reparieren und Deinstallieren über eine gemeinsame Engine
 - `Test-SMDSetup.ps1`: statische Setup-Prüfungen (read-only; Anzahl wird dynamisch ausgegeben)
 - `Test-SMD705.ps1`: historische statische Prüfung des 7.0.0.5-Stands (read-only)
-- `Test-SMD706.ps1`: aktuelle statische Regressionprüfung der MDBList-Filmbeschreibungen und Versionierung (read-only)
+- `Test-SMD706.ps1`: historische statische Regressionprüfung der MDBList-Filmbeschreibungen und Versionierung (read-only)
+- `Test-SMD707.ps1`: aktuelle statische Regressionprüfung der listenbezogenen Film-Item-IDs und MDBList-Metadatenübernahme (read-only)
 - `Test-SMD705-Endpoint.ps1`: Liveprüfung von Gateway-Health und 20 Artwork-Endpunkten
 - `Verify-Package.ps1`: prüft Vollständigkeit, Windows-PowerShell-5.1-Kodierung, Versionen, Firewall-/Konfigurationsdialoge und Rechtstexte
+
+## 7.0.0.7 – MDBList-Filmidentität und Metadaten-Refresh
+
+- Der aktuelle Quellstand verwendet pro MDBList-Film die stabile Listenkennung in der Emby-Item-ID. Gleichnamige Listen werden dadurch nicht mehr über denselben Film-Eintrag zusammengeführt.
+- Normale und gemischte Listen nutzen einen separaten einmaligen MDBList-Metadatenmarker. Andere Filmquellen behalten ihren bisherigen Metadatenmarker v48.
+- Die Overview-Beschreibung bleibt für Embys spätere Metadatenaktualisierung offen; es wird kein LockedFields-Schutz gesetzt.
+- Neuer per-Film-Diagnoselog und Regressionstest Test-SMD707.ps1.
+- Channel-DataVersion 81, Artwork-Revision 610, ImageEnhancer v20, Gateway 0.9.0 und Setup 0.4.1 unverändert.
+- Die bestehenden Binärartefakte bleiben auf 7.0.0.5, bis ein neuer Windows-Build und Emby-Laufzeittest erfolgreich geprüft wurden.
 
 ## 7.0.0.5 – Konsolidierter Gesamtstand
 
