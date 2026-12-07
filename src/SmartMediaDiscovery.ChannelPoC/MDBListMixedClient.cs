@@ -189,7 +189,7 @@ namespace SmartMediaDiscovery.ChannelPoC
             if (list == null) throw new ArgumentNullException(nameof(list));
             if (string.IsNullOrWhiteSpace(list.Name)) GetListMetadata(list, apiKey, cancellationToken);
             offset = Math.Max(0, offset);
-            var cacheKey = (list.CanonicalUrl ?? (list.Username + "/" + list.Slug)) + "|" + (apiKey ?? string.Empty) + "/unified-array/poster-description-v4/" + offset.ToString(CultureInfo.InvariantCulture);
+            var cacheKey = (list.CanonicalUrl ?? (list.Username + "/" + list.Slug)) + "|" + (apiKey ?? string.Empty) + "/unified-array/poster-description-series-v1/" + offset.ToString(CultureInfo.InvariantCulture);
             CacheEntry cached;
             lock (CacheLock)
             {
@@ -286,7 +286,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                 {
                     Results = entries,
                     TotalResults = total,
-                    PosterExtractionDiagnostic = "Antwortformat=" + responseFormat + " | Filmbeschreibungen=" + entries.Count(x => x.Movie != null && !string.IsNullOrWhiteSpace(x.Movie.Overview)).ToString(CultureInfo.InvariantCulture) + " | Serienbeschreibungen=" + entries.Count(x => x.Series != null && !string.IsNullOrWhiteSpace(x.Series.Overview)).ToString(CultureInfo.InvariantCulture) + " | " + posterDiagnostic
+                    PosterExtractionDiagnostic = "Antwortformat=" + responseFormat + " | Film-Overview=bewusst_ignoriert | Serienbeschreibungen=" + entries.Count(x => x.Series != null && !string.IsNullOrWhiteSpace(x.Series.Overview)).ToString(CultureInfo.InvariantCulture) + " | " + posterDiagnostic
                 };
                 lock (CacheLock)
                     PageCache[cacheKey] = new CacheEntry { Response = result, ExpiresUtc = DateTime.UtcNow.Add(CacheDuration) };
@@ -314,7 +314,8 @@ namespace SmartMediaDiscovery.ChannelPoC
                 {
                     Title = raw.Title.Trim(),
                     Year = raw.ReleaseYear > 0 ? (int?)raw.ReleaseYear : (raw.Year > 0 ? (int?)raw.Year : null),
-                    Overview = string.IsNullOrWhiteSpace(raw.Description) ? raw.Overview : raw.Description,
+                    // Movie descriptions from MDBList are not language-selected; Emby supplies the localized overview.
+                    Overview = null,
                     ImageUrl = poster,
                     Ids = new DiscoveryMovieIds { Imdb = imdb, Tmdb = tmdb, Trakt = 0 },
                     SourceId = tmdb.HasValue && tmdb.Value > 0 ? "tmdb-" + tmdb.Value.ToString(CultureInfo.InvariantCulture) :
