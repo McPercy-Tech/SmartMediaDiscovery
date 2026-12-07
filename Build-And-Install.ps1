@@ -74,31 +74,10 @@ function Assert-FileCanBeReplaced {
     finally { if ($null -ne $stream) { $stream.Dispose() } }
 }
 
-function Copy-FileAtomically {
-    param([string]$Source, [string]$Destination)
-    $destinationDirectory = Split-Path -Parent $Destination
-    New-Item -ItemType Directory -Path $destinationDirectory -Force | Out-Null
-    $temporaryPath = Join-Path $destinationDirectory ('.' + [System.IO.Path]::GetFileName($Destination) + '.smd-new-' + [Guid]::NewGuid().ToString('N'))
-    try {
-        [System.IO.File]::Copy($Source, $temporaryPath, $false)
-        if (Test-Path -LiteralPath $Destination -PathType Leaf) {
-            [System.IO.File]::Replace($temporaryPath, $Destination, $null, $true)
-        }
-        else {
-            [System.IO.File]::Move($temporaryPath, $Destination)
-        }
-    }
-    finally {
-        if (Test-Path -LiteralPath $temporaryPath -PathType Leaf) {
-            try { Remove-Item -LiteralPath $temporaryPath -Force -ErrorAction Stop } catch { }
-        }
-    }
-}
-
 function Restore-FileSafely {
     param([string]$Target, [string]$Backup, [bool]$ExistedBefore)
     if ($Backup -and (Test-Path -LiteralPath $Backup -PathType Leaf)) {
-        Copy-FileAtomically -Source $Backup -Destination $Target
+        Copy-Item -LiteralPath $Backup -Destination $Target -Force -ErrorAction Stop
     }
     elseif (-not $ExistedBefore -and (Test-Path -LiteralPath $Target -PathType Leaf)) {
         Remove-Item -LiteralPath $Target -Force
@@ -735,15 +714,15 @@ try {
         }
 
         Write-Host '[5/6] Plugin und Gateway installieren ...' -ForegroundColor Cyan
-        Copy-FileAtomically -Source $StagedPlugin -Destination $TargetDll
+        Copy-Item -LiteralPath $StagedPlugin -Destination $TargetDll -Force -ErrorAction Stop
         $PluginMutationStarted = $true
         if ($ManagedNeedsUpdate) {
-            Copy-FileAtomically -Source $StagedManaged -Destination $ManagedTarget
+            Copy-Item -LiteralPath $StagedManaged -Destination $ManagedTarget -Force -ErrorAction Stop
             $ManagedMutationStarted = $true
         }
         if ($NativeNeedsUpdate) {
             New-Item -ItemType Directory -Path $NativeTargetDir -Force | Out-Null
-            Copy-FileAtomically -Source $StagedNative -Destination $NativeTarget
+            Copy-Item -LiteralPath $StagedNative -Destination $NativeTarget -Force -ErrorAction Stop
             $NativeMutationStarted = $true
         }
         New-Item -ItemType Directory -Path $GatewayTargetDir -Force | Out-Null

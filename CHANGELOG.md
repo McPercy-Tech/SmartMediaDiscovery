@@ -6,6 +6,7 @@
 - Gemischte MDBList-Listen übernehmen die bereits angeforderten und deserialisierten Beschreibungen jetzt auch für Filme. Die Serienverarbeitung bleibt unverändert.
 - Die MDBList-Seitencaches erhalten neue Kennungen (`movie/poster-description-v3` und `unified-array/poster-description-v4`), damit keine zuvor ohne Filmbeschreibung gespeicherten Ergebnisse wiederverwendet werden.
 - Emby-Logs weisen die Anzahl übernommener Filmbeschreibungen für normale und gemischte MDBList-Listen aus.
+- Der direkte Installer verwendet für Plugin-/Skia-Dateien wieder das bewährte `Copy-Item -Force` mit vorhandenen Sicherungen und Rollback. Die zuvor ergänzte `File.Replace(..., $null, ...)`-Routine scheitert unter Windows PowerShell 5.1 und wurde entfernt.
 - Channel-DataVersion `81`, Artwork-URL-Revision `610`, Metadatenmarker `v48`, ImageEnhancer-Cachekennung `v20`, Gateway `0.9.0`, Emby-Item-IDs, Artworks und Benutzeroberfläche bleiben unverändert.
 - Produkt-/Paket-/Plugin-Assemblyversion auf `7.0.0.6` angehoben; SMD Setup bleibt bei `0.4.1`.
 - `Test-SMD706.ps1` ergänzt statische Regressionstests für den Beschreibungsabruf und die Versionierung.

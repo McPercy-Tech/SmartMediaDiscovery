@@ -77,6 +77,15 @@ try {
         $version.Contains('ImageEnhancer-Cachekennung v20')
     ) 'Es wird kein unnötiger globaler Emby-/Artwork-Cache-Reset ausgelöst'
 
+    $installerSource = Read-Source 'Build-And-Install.ps1'
+    Check 'PowerShell-5.1-kompatibler Datei-Austausch' (
+        $installerSource.Contains('Copy-Item -LiteralPath $StagedPlugin -Destination $TargetDll -Force -ErrorAction Stop') -and
+        $installerSource.Contains('Copy-Item -LiteralPath $StagedManaged -Destination $ManagedTarget -Force -ErrorAction Stop') -and
+        $installerSource.Contains('Copy-Item -LiteralPath $StagedNative -Destination $NativeTarget -Force -ErrorAction Stop') -and
+        $installerSource.Contains('Copy-Item -LiteralPath $Backup -Destination $Target -Force -ErrorAction Stop') -and
+        -not $installerSource.Contains('[System.IO.File]::Replace(')
+    ) 'Gesicherte Dateien werden wie in den früheren Installern per Copy-Item -Force installiert und zurückkopiert'
+
     Check 'Changelog dokumentiert die Korrektur' (
         $changelog.Contains('## 7.0.0.6 – MDBList-Filmbeschreibungen beim ersten Laden') -and
         $changelog.Contains('Test-SMD706.ps1')
