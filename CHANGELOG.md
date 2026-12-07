@@ -1,5 +1,18 @@
 ﻿# Changelog – Smart Media Discovery
 
+## 7.0.0.7 – MDBList-Film-Item-IDs und Metadatenübernahme
+
+- Normale und gemischte MDBList-Filmlisten übergeben die stabile FolderKey-Listenkennung an denselben bestehenden Film-Erzeugungspfad wie die Serienlisten.
+- Film-Item-IDs enthalten jetzt die Listenkennung statt nur den Anzeigenamen. Gleichnamige Listen verschiedener MDBList-Benutzer erzeugen dadurch getrennte Emby-Kanaleinträge.
+- MDBList-Filme erhalten einen separaten einmaligen Metadaten-Refresh-Marker metadata-refresh-mdblist-v1, je Listenkennung und Film-ID. Bereits vorhandene Filme werden dadurch mit dem aktualisierten MDBList-Überblick erneut an Emby übergeben.
+- Andere Filmquellen behalten unverändert ihren bestehenden Metadaten-Refresh-Pfad v48; Serienverarbeitung und Serien-IDs bleiben unverändert.
+- Overview wird ausdrücklich nicht gesperrt. Embys Metadatenanbieter dürfen den anfänglichen MDBList-Text später verbessern oder beispielsweise durch eine deutsche Beschreibung ersetzen.
+- Neue per-Film-Diagnose SMD-MDBLIST-MOVIE-ITEM protokolliert Listenkennung, eindeutige Item-ID, Vorhandensein/Länge der Beschreibung sowie die ForceUpdate-Entscheidung, ohne den Beschreibungstext selbst ins Log zu schreiben.
+- Channel-DataVersion 81, Artwork-URL-Revision 610, ImageEnhancer-Cachekennung v20, Gateway 0.9.0, bestehender Refreshmarker v48 für andere Filmquellen, Artworks und UI bleiben unverändert.
+- Produkt-/Paket-/Plugin-Assemblyversion auf 7.0.0.7 angehoben; SMD Setup bleibt bei 0.4.1.
+- Test-SMD707.ps1 ergänzt statische Regressionstests für Listen-IDs, Refreshmarker, offene Overview-Aktualisierung und Versionierung.
+- Abnahmegrenze: GitHub-Quellcode und statische Prüfungen sind vorbereitet. Windows-.NET-Build, Paket-Erstellung, Installation und Emby-Laufzeittest müssen noch auf dem Zielrechner erfolgen. Die vorhandenen Release-Binärdateien bleiben bis dahin auf 7.0.0.5.
+
 ## 7.0.0.6 – MDBList-Filmbeschreibungen beim ersten Laden
 
 - Normale MDBList-Filmlisten fordern jetzt `poster,description` an. Das Feld `description` wird in das Film-Datenmodell übernommen; `overview` dient als Rückfall.
