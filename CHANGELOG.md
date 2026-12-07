@@ -1,5 +1,16 @@
 ﻿# Changelog – Smart Media Discovery
 
+## 7.0.0.6 – MDBList-Filmbeschreibungen beim ersten Laden
+
+- Normale MDBList-Filmlisten fordern jetzt `poster,description` an. Das Feld `description` wird in das Film-Datenmodell übernommen; `overview` dient als Rückfall.
+- Gemischte MDBList-Listen übernehmen die bereits angeforderten und deserialisierten Beschreibungen jetzt auch für Filme. Die Serienverarbeitung bleibt unverändert.
+- Die MDBList-Seitencaches erhalten neue Kennungen (`movie/poster-description-v3` und `unified-array/poster-description-v4`), damit keine zuvor ohne Filmbeschreibung gespeicherten Ergebnisse wiederverwendet werden.
+- Emby-Logs weisen die Anzahl übernommener Filmbeschreibungen für normale und gemischte MDBList-Listen aus.
+- Channel-DataVersion `81`, Artwork-URL-Revision `610`, Metadatenmarker `v48`, ImageEnhancer-Cachekennung `v20`, Gateway `0.9.0`, Emby-Item-IDs, Artworks und Benutzeroberfläche bleiben unverändert.
+- Produkt-/Paket-/Plugin-Assemblyversion auf `7.0.0.6` angehoben; SMD Setup bleibt bei `0.4.1`.
+- `Test-SMD706.ps1` ergänzt statische Regressionstests für den Beschreibungsabruf und die Versionierung.
+- **Abnahmegrenze:** GitHub-Quellcode und statische Prüfungen sind vorbereitet. Windows-.NET-Build, Paket-Erstellung, Installation und Emby-Laufzeittest müssen noch auf dem Zielrechner erfolgen. Die vorhandenen Release-Binärdateien bleiben bis dahin auf 7.0.0.5.
+
 ## 7.0.0.5 – Update- und Rollback-Stabilisierung / SMD Setup 0.4.1
 
 - Korrigiert den Updatefehler bei einer bereits von einem anderen Prozess geöffneten `libSkiaSharp.dll`.

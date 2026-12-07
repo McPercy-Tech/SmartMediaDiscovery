@@ -1,5 +1,7 @@
 ﻿# Paketmanifest – Smart Media Discovery 7.0.0.5
 
+> **Aktueller Quellstand auf `main`: 7.0.0.6 (noch nicht als Binärpaket veröffentlicht).** Die weiter unten beschriebene `Release/SMD-Package.zip` und `SMD-Setup.exe` sind weiterhin die zuletzt erzeugten Artefakte von 7.0.0.5. Nach Build und Zielsystemtests muss das Release-Paket neu erstellt und die Manifest-/Release-Angaben aktualisiert werden.
+
 - Paketversion: `7.0.0.5`
 - Plugin-Assembly: `SmartMediaDiscovery.ChannelPoC.dll`, Version `7.0.0.5`
 - Setup-interne Version: `0.4.1` (eigenständige Windows-x64-Anwendung)
@@ -15,7 +17,8 @@
 - Eigenständige Setup-EXE: `Build-Setup.ps1` (Ausgabe direkt im Projekt-Hauptverzeichnis)
 - Setup-Funktionen: Installieren, Aktualisieren, Reparieren und Deinstallieren über eine gemeinsame Engine
 - `Test-SMDSetup.ps1`: statische Setup-Prüfungen (read-only; Anzahl wird dynamisch ausgegeben)
-- `Test-SMD705.ps1`: aktuelle statische Plugin-/Port-/Versionsprüfung (read-only)
+- `Test-SMD705.ps1`: historische statische Prüfung des 7.0.0.5-Stands (read-only)
+- `Test-SMD706.ps1`: aktuelle statische Regressionprüfung der MDBList-Filmbeschreibungen und Versionierung (read-only)
 - `Test-SMD705-Endpoint.ps1`: Liveprüfung von Gateway-Health und 20 Artwork-Endpunkten
 - `Verify-Package.ps1`: prüft Vollständigkeit, Windows-PowerShell-5.1-Kodierung, Versionen, Firewall-/Konfigurationsdialoge und Rechtstexte
 

@@ -1,34 +1,23 @@
-﻿# Teststatus – Smart Media Discovery 7.0.0.5 / SMD Setup 0.4.1
+﻿# Teststatus – Smart Media Discovery 7.0.0.6 / SMD Setup 0.4.1
 
-## Aktueller Quellstand
-- SMD Produkt-/Paket-/Plugin-Assemblyversion: **7.0.0.5**.
-- Setup-interne Version: **0.4.1**.
-- Windows x64; Emby Server 4.10.x.
+- SMD Produkt-/Paket-/Plugin-Assemblyversion: **7.0.0.6**.
+- Setup-interne Version: **0.4.1** (unverändert; Setup-Code wurde nicht geändert).
+- Zweck dieses Quellupdates: MDBList-Filmbeschreibungen sollen bereits beim ersten Laden der Film- und gemischten Listen in Emby erscheinen.
+- Geänderte Pfade: `MDBListClient.cs`, `MDBListMixedClient.cs` sowie die zugehörigen Diagnoseausgaben in `SmartMediaDiscoveryChannel.cs`.
 - Cache-/Artwork-Kennungen unverändert: Channel-DataVersion 81, Artwork-URL-Revision 610, Metadatenmarker v48, ImageEnhancer-Cachekennung v20.
 
-## Anlass für 7.0.0.5
-Beim Update von SMD 7.0.0.4 meldete das Setup, dass die native `libSkiaSharp.dll` im Emby-ProgramData-Verzeichnis von einem anderen Prozess verwendet wird. Der Rollback versuchte anschließend dieselbe DLL zurückzuschreiben, weil das Mutationsflag bereits vor dem fehlgeschlagenen Kopierversuch gesetzt worden war.
+## Inhaltliche Prüfung
 
-7.0.0.5 adressiert beide Punkte:
-- Gleich gebliebene SkiaSharp-2.88.9-Dateien werden per SHA-256 erkannt und nicht überschrieben.
-- Abweichende Dateien werden vor jeder Sicherung oder Installation auf exklusive Ersetzbarkeit geprüft.
-- Plugin- und Skia-Dateien werden zuerst in temporäre Dateien im Zielverzeichnis kopiert und danach atomar ersetzt.
-- Mutationsflags werden erst nach erfolgreichem Austausch gesetzt.
-- Rollback verwendet ebenfalls atomaren Dateiaustausch.
-- Der direkte Entwickler-Build `Build-And-Install.ps1` verwendet dieselbe Schutzlogik.
+- Normale MDBList-Filmlisten fragen `poster,description` an, deserialisieren `description` und verwenden `overview` als Rückfall.
+- Gemischte MDBList-Listen verwenden `description` nun auch im Filmzweig; die Serienverarbeitung bleibt bestehen.
+- Geänderte Seitencache-Kennungen verhindern die Wiederverwendung alter Ergebnisse ohne Filmbeschreibung.
+- Diagnoseausgaben zählen die tatsächlich übernommenen Film-/Serienbeschreibungen.
 
-## Prüfungen im Quellpaket
-- `Test-SMDSetup.ps1`: prüft Setup-Dialoge, Portmigration, Dateisperren, atomaren Austausch und Rollback.
-- `Verify-Package.ps1`: prüft Pflichtdateien, Versionen, Lizenzdateien und die DLL-Sperrlogik.
-- `Test-SMD705.ps1`: statische Quelltext-/Integrationsprüfung einschließlich der neuen Updateabsicherung.
-- `Test-SMD705-Endpoint.ps1`: Laufzeitprüfung der Gateway-Health und 20 Artwork-Endpunkte.
+## Noch ausstehende Zielsystemtests
 
-## Noch durch den Anwender auszuführen
-1. `Test-SMDSetup.ps1`
-2. `Verify-Package.ps1`
-3. `Test-SMD705.ps1`
-4. `Build-Setup.ps1`
-5. `Build-ReleasePackage.ps1`
-6. Setup-Update mit SMD 7.0.0.5 testen; danach Emby starten und `Test-SMD705-Endpoint.ps1` ausführen.
+1. `Test-SMD706.ps1` unter Windows PowerShell 5.1 ausführen.
+2. `Build-ReleasePackage.ps1` mit .NET SDK 10 oder neuer ausführen (oder `Build-And-Install.ps1` für den direkten Entwickler-Build und die lokale Installation verwenden).
+3. SMD 7.0.0.6 in Emby installieren und normale MDBList-Filmlisten sowie gemischte Listen ohne manuellen Metadaten-Refresh prüfen.
+4. Im Emby-Serverlog die Diagnosewerte `Filmbeschreibungen=` kontrollieren.
 
-**Wichtig:** Dieses Quellpaket wurde hier strukturell und statisch geprüft. Ein Windows-.NET-Build oder ein echter Emby-Update-/Rollback-Laufzeittest wurde hier nicht ausgeführt. Eine Freigabe als finaler Release-Stand erfolgt erst nach diesen Windows-Tests.
+**Status:** GitHub-Quelländerungen vorbereitet und inhaltlich statisch geprüft. Hier wurde kein Windows-Build und kein Emby-Laufzeittest ausgeführt. Die vorhandenen Downloads `SMD-Package.zip` und `SMD-Setup.exe` bleiben bis zum erfolgreichen Zielsystemtest auf 7.0.0.5.
