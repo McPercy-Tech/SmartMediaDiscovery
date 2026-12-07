@@ -1,19 +1,27 @@
-﻿# Changelog – Smart Media Discovery
+# Changelog – Smart Media Discovery
 
-## 7.0.0.7 – MDBList-Film-Item-IDs und lokalisierte Metadaten
+## 7.0.0.8 – Sprachrichtige MDBList-Film-Inhaltsangaben über Emby
+
+- MDBList-Filmlisten fordern für Filme nur noch Poster an. Die sprachuneindeutigen MDBList-Felder `description` und `overview` werden nicht mehr als Film-Inhaltsangabe verwendet.
+- In gemischten MDBList-Listen bleibt die vorhandene Serienbeschreibung erhalten; bei Filmen wird die MDBList-Beschreibung bewusst ignoriert.
+- Das Filmfeld `Overview` bleibt für MDBList-Einträge leer und ungesperrt. Emby kann dadurch seine konfigurierten Metadatenanbieter anhand der vorhandenen TMDb-/IMDb-IDs nutzen und die Inhaltsangabe in der eingestellten Sprache laden.
+- Ein neuer MDBList-Metadatenmarker `metadata-refresh-mdblist-v2` fordert bestehende listenbezogene Film-Items einmalig erneut zur Metadatenaktualisierung an. Andere Filmquellen behalten `v48`.
+- Die Film-Item-IDs bleiben listenbezogen und stabil. Es gibt keinen globalen Channel-DataVersion- oder Artwork-Cache-Reset.
+- Die Diagnose `SMD-MDBLIST-MOVIE-ITEM` protokolliert, dass die MDBList-Beschreibung ignoriert und das Film-Overview Emby überlassen wird.
+- Serienverarbeitung, Radarr-/Sonarr-/Lidarr-Logik, Artworks, UI, Gateway und SMD Setup 0.4.1 bleiben unverändert.
+- Produkt-/Paket-/Plugin-Assemblyversion auf `7.0.0.8` angehoben.
+- `Test-SMD708.ps1` prüft Versionierung, normale und gemischte MDBList-Pfade, den neuen Refreshmarker, das leere Film-Overview und die unveränderte Installationslogik.
+- **Abnahmegrenze:** Quellcode und Regressionstest sind in GitHub vorbereitet. Windows-.NET-Build, Paket-Erstellung, Installation sowie Emby-Laufzeittest müssen noch auf dem Zielrechner erfolgen. Die vorhandenen Release-Binärdateien bleiben bis dahin auf 7.0.0.5.
+
+## 7.0.0.7 – MDBList-Film-Item-IDs und erste Beschreibungsübernahme
 
 - Normale und gemischte MDBList-Filmlisten übergeben die stabile FolderKey-Listenkennung an denselben bestehenden Film-Erzeugungspfad wie die Serienlisten.
-- Film-Item-IDs enthalten jetzt die Listenkennung statt nur den Anzeigenamen. Gleichnamige Listen verschiedener MDBList-Benutzer erzeugen dadurch getrennte Emby-Kanaleinträge.
-- MDBList-Filme erhalten einen separaten Metadaten-Refresh-Marker `metadata-refresh-mdblist-v2`, je Listenkennung und Film-ID. Der neue Marker fordert den Metadatenlauf erneut an, auch wenn ein vorheriger 7.0.0.7-Test den v1-Marker bereits angelegt hatte.
-- Normale MDBList-Filmlisten fordern keine Beschreibung mehr an. MDBList liefert weiterhin Listenmitgliedschaft, Film-IDs und Poster; die Film-Overview-Beschreibung wird bewusst leer gelassen.
-- In gemischten MDBList-Listen wird eine Beschreibung weiterhin für Serien übernommen, für Filme dagegen bewusst ignoriert. So bleibt die bestehende Serienbehandlung erhalten.
-- Emby kann das leere Film-Overview anhand der Provider-IDs mit den konfigurierten Metadatenanbietern und der eingestellten Sprache befüllen. `Overview` wird nicht gesperrt; das tatsächliche Ergebnis muss nach dem Windows-Build in Emby geprüft werden.
-- Andere Filmquellen behalten unverändert ihren bestehenden Metadaten-Refresh-Pfad v48; Serienverarbeitung und Serien-IDs bleiben unverändert.
-- Die Diagnose `SMD-MDBLIST-MOVIE-ITEM` protokolliert Listenkennung, eindeutige Item-ID, dass MDBList-Overview ignoriert wird, das für Emby leere Overview-Feld und die `ForceUpdate`-Entscheidung, ohne Beschreibungstext ins Log zu schreiben.
-- Channel-DataVersion 81, Artwork-URL-Revision 610, ImageEnhancer-Cachekennung v20, Gateway 0.9.0, bestehender Refreshmarker v48 für andere Filmquellen, Artworks und UI bleiben unverändert.
-- Produkt-/Paket-/Plugin-Assemblyversion auf 7.0.0.7 angehoben; SMD Setup bleibt bei 0.4.1.
-- Test-SMD707.ps1 ergänzt statische Regressionstests für Listen-IDs, Refreshmarker, offene Overview-Aktualisierung und Versionierung.
-- Abnahmegrenze: GitHub-Quellcode und statische Prüfungen sind vorbereitet. Windows-.NET-Build, Paket-Erstellung, Installation und Emby-Laufzeittest müssen noch auf dem Zielrechner erfolgen. Die vorhandenen Release-Binärdateien bleiben bis dahin auf 7.0.0.5.
+- Film-Item-IDs enthalten die Listenkennung statt nur den Anzeigenamen. Gleichnamige Listen verschiedener MDBList-Benutzer erzeugen dadurch getrennte Emby-Kanaleinträge.
+- MDBList-Filme erhielten zunächst einen separaten einmaligen Metadaten-Refresh-Marker `metadata-refresh-mdblist-v1`, je Listenkennung und Film-ID; andere Filmquellen behielten `v48`.
+- Die erste 7.0.0.7-Implementierung übernahm MDBList-Beschreibungen als vorläufiges Overview. Da diese Beschreibungen nicht zuverlässig die Spracheinstellung von Emby berücksichtigen, wird dieses Verhalten mit 7.0.0.8 korrigiert.
+- Die Overview-Beschreibung wurde nicht gesperrt. Emby sollte sie weiterhin durch eigene Metadatenanbieter aktualisieren können; die Sprachkorrektur in 7.0.0.8 überlässt die Film-Overview nun vollständig Emby.
+- Der per-Film-Logeintrag `SMD-MDBLIST-MOVIE-ITEM` wurde für Listenkennung, eindeutige Item-ID und Metadaten-Refresh ergänzt.
+- Channel-DataVersion 81, Artwork-URL-Revision 610, ImageEnhancer-Cachekennung v20 und Gateway 0.9.0 blieben unverändert.
 
 ## 7.0.0.6 – MDBList-Filmbeschreibungen beim ersten Laden
 
