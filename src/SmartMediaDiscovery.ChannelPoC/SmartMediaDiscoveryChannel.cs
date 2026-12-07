@@ -777,7 +777,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                     list.Name ?? list.Slug, pageMovies.Count, posterCount, pageMovies.Count - posterCount,
                     pageMovies.Count(movie => !string.IsNullOrWhiteSpace(movie.Overview)),
                     response.PosterExtractionDiagnostic ?? "keine Diagnose");
-                var items = pageMovies.Select(movie => CreateMovieItem(movie, presence, source)).ToList();
+                var items = pageMovies.Select(movie => CreateMovieItem(movie, presence, source, list.FolderKey)).ToList();
                 return new ChannelItemResult { Items = items, TotalRecordCount = response.TotalResults };
             }
             catch (OperationCanceledException) { throw; }
@@ -991,7 +991,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (entry.Movie != null)
-                        items.Add(CreateMovieItem(entry.Movie, moviePresence, source));
+                        items.Add(CreateMovieItem(entry.Movie, moviePresence, source, list.FolderKey));
                     else if (entry.Series != null)
                         items.Add(CreateSeriesItem(entry.Series, seriesPresence, list.FolderKey));
                 }
@@ -1153,7 +1153,7 @@ namespace SmartMediaDiscovery.ChannelPoC
             }
         }
 
-        private ChannelItemInfo CreateMovieItem(DiscoveryMovie movie, MoviePresenceSnapshot presence, string source)
+        private ChannelItemInfo CreateMovieItem(DiscoveryMovie movie, MoviePresenceSnapshot presence, string source, string listFolderKey = null)
         {
             var year = movie.Year.GetValueOrDefault();
             var releaseDate = ParseDate(movie.Released);
@@ -1167,6 +1167,8 @@ namespace SmartMediaDiscovery.ChannelPoC
             // The status is metadata, never part of Name. Emby's metadata providers
             // use Name for title searches; adding [NEU]/[E+R] here breaks TMDb/TVDB lookup.
             var displayTitle = BuildDisplayTitle(movie.Title, year);
+            var isMDBListSource = source.StartsWith("MDBList:", StringComparison.OrdinalIgnoreCase);
+            var hasMDBListFolderKey = isMDBListSource && !string.IsNullOrWhiteSpace(listFolderKey);
 
             // Emby's metadata providers remain responsible for title identity and plot.
             // A source poster is supplied only as a direct artwork fallback: MDBList's
@@ -1191,8 +1193,19 @@ namespace SmartMediaDiscovery.ChannelPoC
                 ? "imdb-" + movie.Ids.Imdb
                 : (!string.IsNullOrWhiteSpace(movie.SourceId) ? movie.SourceId :
                     (movie.Ids != null && movie.Ids.Trakt > 0 ? movie.Ids.Trakt.ToString(CultureInfo.InvariantCulture) : Guid.NewGuid().ToString("N")));
-
-            var isMDBListSource = source.StartsWith("MDBList:", StringComparison.OrdinalIgnoreCase);
+            // Mirror the series channel: the same title from two configured MDBList lists
+            // must remain two distinct Emby channel items. Use the stable folder key, not
+            // the display name, because different users can both have a list called "Latest Releases".
+            var listItemKey = hasMDBListFolderKey ? listFolderKey.Trim().ToLowerInvariant() : null;
+            var channelItemId = hasMDBListFolderKey
+                ? "mdblist-" + listItemKey + "-movie-" + itemId
+                : (movie.SourceRank.HasValue ? "imdbtop100" : source.ToLowerInvariant()) + "-movie-" + itemId;
+            // Keep the existing refresh policy for other discovery sources. MDBList gets
+            // its own one-time marker, keyed by list and title ID, so already cached items
+            // receive the newly supplied description without resetting unrelated films.
+            var metadataRefreshKey = hasMDBListFolderKey ? listItemKey + "-" + itemId : itemId;
+            var metadataRefreshMarker = hasMDBListFolderKey ? "metadata-refresh-mdblist-v1" : "metadata-refresh-v48";
+            var forceMetadataRefresh = ShouldRequestMetadataRefresh(metadataRefreshKey, metadataRefreshMarker);
             var embyDetail = presence.DescribeEmbyMatch(movie);
             var radarrDetail = presence.DescribeRadarrMatch(movie);
             _logger.Info(
@@ -1204,6 +1217,11 @@ namespace SmartMediaDiscovery.ChannelPoC
                 presence.RadarrSnapshotStale, (int)presence.RadarrSnapshotAge.TotalSeconds);
             if (isMDBListSource)
             {
+                _logger.Info("SMD-MDBLIST-MOVIE-ITEM: Titel={0} | ListFolderKey={1} | ItemId={2} | Beschreibung={3} | BeschreibungZeichen={4} | ForceUpdate={5} | Metadatenmarker={6}",
+                    displayTitle, listItemKey ?? "-", channelItemId,
+                    string.IsNullOrWhiteSpace(movie.Overview) ? "fehlt" : "vorhanden",
+                    string.IsNullOrWhiteSpace(movie.Overview) ? 0 : movie.Overview.Length,
+                    forceMetadataRefresh, metadataRefreshMarker);
                 _logger.Info("SMD-POSTER: Titel={0} | Quelle=MDBList | PosterUrl={1} | ChannelImageUrl={2} | TMDb={3}",
                     displayTitle,
                     string.IsNullOrWhiteSpace(movie.ImageUrl) ? "fehlt" : "vorhanden",
@@ -1218,7 +1236,7 @@ namespace SmartMediaDiscovery.ChannelPoC
 
             return new ChannelItemInfo
             {
-                Id = (movie.SourceRank.HasValue ? "imdbtop100" : source.ToLowerInvariant()) + "-movie-" + itemId,
+                Id = channelItemId,
                 Name = MoviePresenceService.StripDisplayYearSuffix(movie.Title, year),
                 OriginalTitle = string.IsNullOrWhiteSpace(movie.OriginalTitle) ? null : MoviePresenceService.StripDisplayYearSuffix(movie.OriginalTitle, year),
                 // Use Wikidata's short description as an immediate fallback while
@@ -1236,16 +1254,16 @@ namespace SmartMediaDiscovery.ChannelPoC
                 ImageUrl = !string.IsNullOrWhiteSpace(movie.ImageUrl) ? movie.ImageUrl.Trim() : SmdArtworkUrls.GetFallbackPosterUrl(),
                 DateCreated = DateTimeOffset.UtcNow,
                 DateModified = DateTimeOffset.UtcNow,
-                // Do not block the channel refresh while Emby retrieves metadata.
-                // The v48 marker triggers one fresh provider pass for existing channel entries
-                // so they can adopt the direct artwork URL introduced in SMD 6.0.5 and refreshed in 6.0.6.
-                // Later transient retries remain throttled by the marker.
-                ForceUpdate = ShouldRequestMetadataRefresh(itemId),
+                // Emby's providers remain free to enrich or replace Overview later (for example,
+                // replacing an initial English MDBList description with a German description).
+                // MDBList uses its list-scoped v1 marker for one fresh provider pass; all other
+                // movie discovery sources retain the established v48 refresh policy.
+                ForceUpdate = forceMetadataRefresh,
                 ProviderIds = providerIds
             };
         }
 
-        private static bool ShouldRequestMetadataRefresh(string itemId)
+        private static bool ShouldRequestMetadataRefresh(string itemId, string markerFolderName)
         {
             try
             {
@@ -1253,7 +1271,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                 var dataFolder = plugin == null ? null : plugin.DataFolderPath;
                 if (string.IsNullOrWhiteSpace(dataFolder)) return true;
 
-                var markerFolder = Path.Combine(dataFolder, "metadata-refresh-v48");
+                var markerFolder = Path.Combine(dataFolder, markerFolderName);
                 var safeId = string.IsNullOrWhiteSpace(itemId) ? Guid.NewGuid().ToString("N") : itemId;
                 foreach (var invalid in Path.GetInvalidFileNameChars())
                     safeId = safeId.Replace(invalid, '_');
