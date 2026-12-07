@@ -7,7 +7,7 @@
 - Setup-interne Version: `0.4.1` (eigenständige Windows-x64-Anwendung)
 - Channel-DataVersion: `81` (unverändert, kein Cache-Reset)
 - Artwork-URL-Revision: `610` (unverändert)
-- Metadatenmarker: `v48` für übrige Filmquellen (unverändert); zusätzlicher MDBList-Metadatenmarker: `metadata-refresh-mdblist-v1`
+- Metadatenmarker: `v48` für übrige Filmquellen (unverändert); zusätzlicher MDBList-Metadatenmarker: `metadata-refresh-mdblist-v2`
 - ImageEnhancer-Cachekennung: `v20` (unverändert)
 - Gateway: `SMD.SearchGateway`, Version `0.9.0` (unveränderter Begleitprozess)
 - Zielsystem: Emby Server `4.10.x`, Windows x64
@@ -23,12 +23,13 @@
 - `Test-SMD705-Endpoint.ps1`: Liveprüfung von Gateway-Health und 20 Artwork-Endpunkten
 - `Verify-Package.ps1`: prüft Vollständigkeit, Windows-PowerShell-5.1-Kodierung, Versionen, Firewall-/Konfigurationsdialoge und Rechtstexte
 
-## 7.0.0.7 – MDBList-Filmidentität und Metadaten-Refresh
+## 7.0.0.7 – MDBList-Filmidentität und lokalisierte Metadaten
 
 - Der aktuelle Quellstand verwendet pro MDBList-Film die stabile Listenkennung in der Emby-Item-ID. Gleichnamige Listen werden dadurch nicht mehr über denselben Film-Eintrag zusammengeführt.
-- Normale und gemischte Listen nutzen einen separaten einmaligen MDBList-Metadatenmarker. Andere Filmquellen behalten ihren bisherigen Metadatenmarker v48.
-- Die Overview-Beschreibung bleibt für Embys spätere Metadatenaktualisierung offen; es wird kein LockedFields-Schutz gesetzt.
-- Neuer per-Film-Diagnoselog und Regressionstest Test-SMD707.ps1.
+- Normale und gemischte Listen nutzen den separaten MDBList-Metadatenmarker `metadata-refresh-mdblist-v2`. Andere Filmquellen behalten ihren bisherigen Metadatenmarker v48.
+- Normale Film-Listen fordern nur Poster an und übernehmen keine MDBList-Beschreibung. In gemischten Listen bleibt das Beschreibungsfeld für Serien erhalten, wird bei Filmen jedoch ignoriert.
+- MDBList-Film-Overview bleibt leer und ungesperrt, damit Embys konfigurierte Metadatenanbieter die Inhaltsangabe in der eingestellten Sprache ergänzen können. Das muss im Laufzeittest verifiziert werden.
+- Neuer per-Film-Diagnoselog und aktualisierter Regressionstest `Test-SMD707.ps1`.
 - Channel-DataVersion 81, Artwork-Revision 610, ImageEnhancer v20, Gateway 0.9.0 und Setup 0.4.1 unverändert.
 - Die bestehenden Binärartefakte bleiben auf 7.0.0.5, bis ein neuer Windows-Build und Emby-Laufzeittest erfolgreich geprüft wurden.
 
