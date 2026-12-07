@@ -187,6 +187,12 @@ Smart Media Discovery ist ein privates Hobbyprojekt. Für die SMD-eigenen Dateie
 
 SMD ist **Source-Available mit nicht-kommerziellen Bedingungen**, keine OSI-anerkannte Open-Source-Lizenz. Für enthaltene Drittanbieter-Komponenten gelten deren jeweilige Lizenzbedingungen; siehe [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
+## Transparenz zur Entwicklung
+
+Smart Media Discovery wurde vollständig mithilfe künstlicher Intelligenz (KI) erstellt. Das betrifft insbesondere den Programmcode, die Benutzeroberfläche, die Dokumentation und die Build- und Setup-Bestandteile. Die Entwicklung erfolgte in enger Zusammenarbeit mit dem Projektbetreiber: Projektidee, Anforderungen, Funktionsentscheidungen, praktische Tests und die Entscheidung über die Veröffentlichung lagen beim Betreiber.
+
+SMD ist damit ein KI-erstelltes privates Hobbyprojekt und kein kommerziell entwickeltes oder professionell betreutes Softwareprodukt. Die Nutzung erfolgt auf eigene Verantwortung; trotz Tests können Fehler, Sicherheitsprobleme oder Inkompatibilitäten auftreten.
+
 ## Entwicklung
 
 Wer SMD selbst aus dem Quellcode bauen möchte, benötigt Windows x64 und **.NET SDK 10 oder neuer**. Die Build- und Prüfscripte befinden sich im Projektstamm:
