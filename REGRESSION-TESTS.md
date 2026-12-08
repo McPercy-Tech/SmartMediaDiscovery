@@ -1,4 +1,23 @@
-﻿# Regressionstests – Smart Media Discovery 7.0.0.5
+﻿# Regressionstests – Smart Media Discovery 7.0.0.10
+
+## 7.0.0.10 – MDBList-Nullwerte und E-Badge-Farben
+
+- [ ] Reine Emby-Treffer (E) auf Filmkacheln werden Radarr-orange dargestellt.
+- [ ] Reine Emby-Treffer (E) auf Serienkacheln werden Sonarr-hellblau dargestellt.
+- [ ] Radarr-Zustände (R, E+R, R?) und Sonarr-Zustände (S, E+S, S?) behalten ihre bisherigen Plattformfarben; Lidarr-Zustände (L, NEU) bleiben Lidarr-grün.
+- [ ] Die ImageEnhancer-Cachekennung v21 sorgt dafür, dass alte blaue Film-E-Bilder nicht aus dem Cache weiterverwendet werden.
+- [ ] Serienlisten mit id:null, fehlendem id, release_year:null, year:null oder fehlenden Jahresfeldern lassen sich deserialisieren.
+- [ ] Ein Serieneintrag ohne MDBList-ID, aber mit TMDb-, TVDb- oder IMDb-ID bleibt anhand der externen ID eindeutig.
+- [ ] Poster werden bei vorhandener MDBList-ID anhand dieser ID und ersatzweise anhand der TMDb-ID gefunden.
+- [ ] Ein Serieneintrag ohne MDBList-ID und ohne externe IDs verwendet weiterhin die Titel-/Jahr-Fallbackkennung statt mdblist-0.
+- [ ] Die MDBList-Serienliste Crime Shows des Benutzers learysaddler liefert Inhalte; es tritt keine SerializationException wegen eines null-Werts für System.Int32 mehr auf.
+- [ ] Eine andere Liste gleichen Namens (z. B. garycrawfordgc) und gemischte MDBList-Listen bleiben unbeeinflusst.
+- [ ] Die deutschen MDBList-Beschreibungen, der Emby-Sprachrefresh, vorhandene Poster und nicht-MDBList-Quellen bleiben unverändert.
+- [ ] Channel-DataVersion 81, Artwork-URL-Revision 610, MDBList-Sprachmarker v3, Gateway 0.9.0 und SMD Setup 0.4.1 bleiben unverändert.
+
+Abnahmehinweis: Statische Quelltextprüfungen ersetzen weder den Windows-.NET-Build noch den Test im Emby-Laufzeitbetrieb. Diese Punkte sind erst nach tatsächlicher Ausführung als bestanden zu markieren.
+
+
 
 ## 7.0.0.5 – Update- und Rollback-Stabilisierung / SMD Setup 0.4.1
 

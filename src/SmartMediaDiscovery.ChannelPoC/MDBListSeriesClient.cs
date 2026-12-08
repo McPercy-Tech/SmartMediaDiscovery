@@ -266,9 +266,16 @@ namespace SmartMediaDiscovery.ChannelPoC
                         if (string.IsNullOrWhiteSpace(imdb)) imdb = raw.ImdbId;
                         if (!tmdb.HasValue || tmdb.Value <= 0) tmdb = raw.TmdbId;
                         if (!tvdb.HasValue || tvdb.Value <= 0) tvdb = raw.TvdbId;
-                        var year = raw.ReleaseYear > 0 ? raw.ReleaseYear : raw.Year;
+                        var releaseYear = raw.ReleaseYear.GetValueOrDefault();
+                        var year = releaseYear > 0 ? releaseYear : raw.Year.GetValueOrDefault();
                         string poster = null;
-                        if (posters != null) posters.TryGetValue(raw.Id, out poster);
+                        if (posters != null)
+                        {
+                            if (raw.Id.HasValue && raw.Id.Value > 0)
+                                posters.TryGetValue(raw.Id.Value, out poster);
+                            if (string.IsNullOrWhiteSpace(poster) && tmdb.HasValue && tmdb.Value > 0)
+                                posters.TryGetValue(tmdb.Value, out poster);
+                        }
                         shows.Add(new DiscoverySeries
                         {
                             Title = raw.Title.Trim(), Year = year > 0 ? (int?)year : null,
@@ -277,7 +284,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                             Ids = new DiscoverySeriesIds { Imdb = imdb, Tmdb = tmdb, Tvdb = tvdb },
                             SourceId = tvdb.HasValue && tvdb.Value > 0 ? "tvdb-" + tvdb.Value.ToString(CultureInfo.InvariantCulture) :
                                 (tmdb.HasValue && tmdb.Value > 0 ? "tmdb-" + tmdb.Value.ToString(CultureInfo.InvariantCulture) :
-                                (!string.IsNullOrWhiteSpace(imdb) ? "imdb-" + imdb : "mdblist-" + raw.Id.ToString(CultureInfo.InvariantCulture)))
+                                (!string.IsNullOrWhiteSpace(imdb) ? "imdb-" + imdb : raw.Id.HasValue && raw.Id.Value > 0 ? "mdblist-" + raw.Id.Value.ToString(CultureInfo.InvariantCulture) : null))
                         });
                     }
                 }
@@ -410,13 +417,15 @@ namespace SmartMediaDiscovery.ChannelPoC
         [DataContract]
         private sealed class MDBListSeriesItem
         {
-            [DataMember(Name="id")] public int Id { get; set; }
+            // MDBList can omit these values or return JSON null for individual shows.
+            // Nullable members keep one incomplete row from aborting deserialization of the page.
+            [DataMember(Name="id")] public int? Id { get; set; }
             [DataMember(Name="title")] public string Title { get; set; }
             [DataMember(Name="imdb_id")] public string ImdbId { get; set; }
             [DataMember(Name="tmdb_id")] public int? TmdbId { get; set; }
             [DataMember(Name="tvdb_id")] public int? TvdbId { get; set; }
-            [DataMember(Name="release_year")] public int ReleaseYear { get; set; }
-            [DataMember(Name="year")] public int Year { get; set; }
+            [DataMember(Name="release_year")] public int? ReleaseYear { get; set; }
+            [DataMember(Name="year")] public int? Year { get; set; }
             [DataMember(Name="first_air_date")] public string FirstAirDate { get; set; }
             [DataMember(Name="overview")] public string Overview { get; set; }
             [DataMember(Name="description")] public string Description { get; set; }

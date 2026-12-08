@@ -21,7 +21,7 @@ namespace SmartMediaDiscovery.ChannelPoC
     /// </summary>
     public sealed class MovieStatusImageEnhancer : IImageEnhancer
     {
-        private const string EnhancerVersion = "SMD-cover-banner-v20-smd606-navigation-artwork";
+        private const string EnhancerVersion = "SMD-cover-banner-v21-smd710-media-type-e-badge";
         // Refresh discovery and notification badge images after the unified platform
         // palette change. Banner typography and geometry are intentionally unchanged.
         private const string PresenceBadgePaletteVersion = "media-palette-v6-unified-radarr-orange-sonarr-skyblue-lidarr-green";
@@ -678,8 +678,14 @@ namespace SmartMediaDiscovery.ChannelPoC
 
             switch ((code ?? string.Empty).Trim().ToUpperInvariant())
             {
-                // Emby-only remains blue. Radarr-related states consistently use orange.
-                case "E": return new SKColor(35, 105, 190, 235);
+                // Pure Emby-only results use the colour of the media type's Arr target.
+                // Movie results are Radarr-orange; series results are Sonarr-light-blue.
+                case "E":
+                    if (MoviePresenceService.IsSmartMediaDiscoveryItem(item))
+                        return GetPlatformColor("Radarr");
+                    if (SeriesPresenceService.IsSmartMediaDiscoverySeries(item))
+                        return GetPlatformColor("Sonarr");
+                    return new SKColor(35, 105, 190, 235);
                 case "R":
                 case "ER":
                 case "RQ": return GetPlatformColor("Radarr");

@@ -33,6 +33,7 @@ $RequiredFiles = @(
     'setup\SMD.Setup\app.manifest',
     'setup\SMD.Setup\README.md',
     'Verify-Package.ps1',
+    'Test-SMD710.ps1',
     'Test-SMD705.ps1',
     'Test-SMDSetup.ps1',
     'Test-SMD705-Endpoint.ps1',

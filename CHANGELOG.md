@@ -1,3 +1,14 @@
+## 7.0.0.10 – MDBList-Serienrobustheit und E-Badge-Farben
+
+- Reine Emby-Treffer (E) erhalten jetzt die Farbe passend zum Medientyp: Filme werden in Radarr-Orange, Serien in Sonarr-Hellblau dargestellt. Die Ermittlung des Emby-/Radarr-/Sonarr-Bestands bleibt unverändert.
+- Die ImageEnhancer-Cachekennung wird auf SMD-cover-banner-v21-smd710-media-type-e-badge angehoben, damit bereits gerenderte blaue Film-E-Kacheln nicht aus dem alten Bildcache weiterverwendet werden.
+- Im MDBList-Serien-Datenmodell sind id, release_year und year nullable. Die API kann einzelne Zahlenfelder auslassen oder mit JSON-null liefern; solche Einträge brechen dadurch nicht mehr die Deserialisierung der gesamten Seite ab.
+- Die Folgepfade verwenden null-sichere Jahreswerte. Poster werden zuerst über die MDBList-ID und ersatzweise über die TMDb-ID gesucht. Fehlt auch eine verwertbare MDBList-ID, bleibt der Eintrag über vorhandene externe IDs oder die bereits vorhandene Titel-/Jahr-Fallbackkennung identifizierbar.
+- Channel-DataVersion 81, Artwork-URL-Revision 610, Metadatenmarker, MDBList-Sprachmarker, Gateway 0.9.0 und SMD Setup 0.4.1 bleiben unverändert.
+- Test-SMD710.ps1 ergänzt statische Regressionstests für die E-Farbzuordnung, die nullable MDBList-Felder, die Poster-/ID-Fallbacks und die durchgängige Versionierung.
+
+Abnahmegrenze: Quellcode und statische Regressionstests sind vorbereitet. Windows-.NET-Build, Paket-Erstellung, Installation und Emby-Laufzeittests müssen noch auf dem Zielrechner erfolgen. Die vorhandenen Release-Binärdateien bleiben bis zur erfolgreichen Abnahme auf 7.0.0.5.
+
 # Changelog – Smart Media Discovery
 
 ## 7.0.0.9 – Deutsche MDBList-Metadaten für Filme und Serien

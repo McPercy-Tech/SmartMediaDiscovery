@@ -1,6 +1,6 @@
 ﻿# Paketmanifest – Smart Media Discovery 7.0.0.5
 
-> **Aktueller Quellstand auf `main`: 7.0.0.9 (noch nicht als Binärpaket veröffentlicht).** Die weiter unten beschriebene `Release/SMD-Package.zip` und `SMD-Setup.exe` sind weiterhin die zuletzt erzeugten Artefakte von 7.0.0.5. Nach Build und Zielsystemtests muss das Release-Paket neu erstellt und die Manifest-/Release-Angaben aktualisiert werden.
+> **Aktueller Quellstand auf `main`: 7.0.0.10 (noch nicht als Binärpaket veröffentlicht).** Die weiter unten beschriebene `Release/SMD-Package.zip` und `SMD-Setup.exe` sind weiterhin die zuletzt erzeugten Artefakte von 7.0.0.5. Nach Build und Zielsystemtests muss das Release-Paket neu erstellt und die Manifest-/Release-Angaben aktualisiert werden.
 
 - Paketversion: `7.0.0.5`
 - Plugin-Assembly: `SmartMediaDiscovery.ChannelPoC.dll`, Version `7.0.0.5`
@@ -8,7 +8,7 @@
 - Channel-DataVersion: `81` (unverändert, kein Cache-Reset)
 - Artwork-URL-Revision: `610` (unverändert)
 - Metadatenmarker: `v48` für übrige Filmquellen; MDBList-Filmmarker `metadata-refresh-mdblist-v2`; MDBList-Sprachmarker `smd-mdblist-language-refresh-v3`
-- ImageEnhancer-Cachekennung: `v20` (unverändert)
+- ImageEnhancer-Cachekennung: `v21` (für die E-Farbkorrektur aktualisiert)
 - Gateway: `SMD.SearchGateway`, Version `0.9.0` (unveränderter Begleitprozess)
 - Zielsystem: Emby Server `4.10.x`, Windows x64
 - Buildvoraussetzung: .NET SDK `10` oder neuer (nur für Entwicklung/Release-Erstellung)
@@ -21,9 +21,21 @@
 - `Test-SMD706.ps1`: historische statische Regressionprüfung der MDBList-Filmbeschreibungen und Versionierung (read-only)
 - `Test-SMD707.ps1`: historische statische Prüfung des Zwischenstands 7.0.0.7 (read-only)
 - `Test-SMD708.ps1`: historische statische Prüfung des Zwischenstands 7.0.0.8 (read-only)
-- `Test-SMD709.ps1`: aktuelle statische Regressionprüfung der Channel-Refresh-Anbindung, MDBList-Fallbacks, Emby-Sprachweitergabe und Installationslogik (read-only)
+- `Test-SMD709.ps1`: historische statische Regressionprüfung der Channel-Refresh-Anbindung, MDBList-Fallbacks und Emby-Sprachweitergabe (read-only)
+- `Test-SMD710.ps1`: aktuelle statische Regressionprüfung der E-Badge-Farben, nullable MDBList-Seriendaten, Fallbacks und Versionierung (read-only)
 - `Test-SMD705-Endpoint.ps1`: Liveprüfung von Gateway-Health und 20 Artwork-Endpunkten
 - `Verify-Package.ps1`: prüft Vollständigkeit, Windows-PowerShell-5.1-Kodierung, Versionen, Firewall-/Konfigurationsdialoge und Rechtstexte
+
+## 7.0.0.10 – MDBList-Serienrobustheit und E-Badge-Farben
+
+- Aktueller Quellstand auf main: 7.0.0.10; noch nicht als Binärpaket veröffentlicht.
+- Reine Emby-E-Treffer werden medientypabhängig dargestellt: Film Radarr-orange, Serie Sonarr-hellblau.
+- Die ImageEnhancer-Cachekennung lautet v21, damit bereits gerenderte E-Filmcover neu aufgebaut werden.
+- Die MDBList-Serienfelder id, release_year und year sind nullable. Fehlende oder null-Zahlenwerte in einzelnen API-Einträgen führen nicht mehr zum Deserialisierungsabbruch der kompletten Seriendatenseite.
+- Posterauflösung fällt von der MDBList-ID auf die TMDb-ID zurück; fehlt eine MDBList-ID, kann die bestehende externe ID bzw. Titel-/Jahr-Fallbackkennung verwendet werden.
+- Channel-DataVersion 81, Artwork-Revision 610, Metadatenmarker, Gateway 0.9.0 und Setup 0.4.1 bleiben unverändert.
+- Test-SMD710.ps1 prüft die beiden Fehlerkorrekturen und die Versionierung.
+- Windows-Build, Paket-Erstellung, Installation und Emby-Laufzeittest stehen noch aus; die im Manifest beschriebenen Binärartefakte bleiben auf 7.0.0.5.
 
 ## 7.0.0.9 – Deutsche MDBList-Metadaten für Filme und Serien
 
