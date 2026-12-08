@@ -60,7 +60,7 @@ Bei einem reinen SMD-Bugfix kann `SMD-Package.zip` ersetzt werden, ohne `SMD-Set
 1. **Schneller Entwicklungstest:** `Build-And-Install.ps1` baut Plugin/Gateway und installiert direkt in die lokale Emby-Installation. Dieser bestehende Weg bleibt für tägliche Tests erhalten.
 2. **SMD-Release-Paket:** `Build-ReleasePackage.ps1` baut Plugin/Gateway und erstellt nur `Release/SMD-Package.zip`.
 3. **Setup-Release:** `Build-Setup.ps1` baut `SMD-Setup.exe` und legt sie direkt im Projekt-Hauptverzeichnis ab. Eine alte Kopie in `Release` wird entfernt. `Build-ReleasePackage.ps1` erstellt `Release/SMD-Package.zip`; die Setup-EXE erkennt diesen Pfad automatisch. Für die Anwenderweitergabe werden beide Dateien nebeneinander kopiert.
-4. **Gesamtprüfung:** `Verify-Package.ps1`, `Test-SMD705.ps1` und `Test-SMDSetup.ps1` prüfen Projektstruktur, SMD-Portlogik und Setup-Quellstruktur. Diese statischen Prüfungen ersetzen keinen Windows-Build oder Emby-Laufzeittest.
+4. **Gesamtprüfung:** `Verify-Package.ps1`, `Test-SMD710.ps1` und `Test-SMDSetup.ps1` prüfen Projektstruktur, SMD-Portlogik und Setup-Quellstruktur. Diese statischen Prüfungen ersetzen keinen Windows-Build oder Emby-Laufzeittest.
 
 ## Paketstruktur
 
@@ -81,13 +81,15 @@ SMD-Package.zip
 
 Das Manifest listet jede Nutzdatei mit relativem Pfad, Länge und SHA-256-Hash.
 
-## Status von SMD 7.0.0.5 und SMD Setup 0.4.1
+## Status von SMD 7.0.0.10 und SMD Setup 0.4.1
 
-Setup 0.4.0 wurde auf Windows x64 erfolgreich gebaut und vom Nutzer durch Deinstallation und anschließende Neuinstallation praktisch geprüft. Das nachfolgende Update mit Setup 0.4.0 auf SMD 7.0.0.4 schlug fehl, weil eine von einem anderen Prozess geöffnete native `libSkiaSharp.dll` nicht überschrieben werden konnte. Die vorherige Update-Logik setzte das Mutationsflag vor dem Kopierversuch und bezog eine tatsächlich nicht geänderte DLL unnötig in den Rollback ein.
+SMD 7.0.0.10 ändert ausschließlich die Zuordnung der E-Badge-Farben und die Robustheit der MDBList-Seriendaten. Die Installationsengine, die Paketstruktur und das Manifest-Schema bleiben unverändert.
 
-Setup 0.4.1 (noch nicht auf Windows gebaut oder abgenommen) enthält eine neue Schutzlogik: identische SkiaSharp-Dateien werden nicht überschrieben; abweichende Dateien werden vor Installationsänderungen auf eine Sperre geprüft; Dateiänderungen und Wiederherstellungen erfolgen atomar. Die Mutationsflags werden erst nach erfolgreichem Austausch gesetzt.
+SMD Setup 0.4.1 bleibt daher kompatibel. Die Version enthält weiterhin den Update-/Rollback-Schutz für gemeinsam genutzte SkiaSharp-Dateien: identische Dateien werden nicht überschrieben; abweichende Dateien werden vor Installationsänderungen auf eine Sperre geprüft; Dateiänderungen und Wiederherstellungen erfolgen atomar.
 
-**Der neue 7.0.0.5-/0.4.1-Quellstand ist noch nicht auf Windows gebaut oder im Emby-Updatebetrieb getestet.** Die statischen Prüfungen sind erweitert, müssen aber zuerst auf dem Windows-Rechner ausgeführt werden. Erst danach folgen Build und erneuter Update-/Rollback-Laufzeittest. Der künstliche Beschädigungs-/Reparaturtest wird weiterhin nicht durchgeführt.
+Die eingecheckte `Release/SMD-Package.zip` enthält noch SMD 7.0.0.5. Die separat versionierte `SMD-Setup.exe` bleibt Setup 0.4.1. Für den Bugfix ist nur `Build-ReleasePackage.ps1` erforderlich. `Build-Setup.ps1` muss nur erneut ausgeführt werden, wenn sich Setup-Code oder Paketformat ändern oder bewusst eine frische Setup-EXE aus dem Quellcode erzeugt werden soll.
+
+**Der neue 7.0.0.10-Quellstand ist noch nicht auf Windows gebaut, als Paket erstellt oder im Emby-Betrieb getestet.** Vor einer Freigabe müssen die statischen Prüfungen, der Windows-Build und die Installations-/Update-Laufzeittests auf dem Zielsystem erfolgreich sein. Der künstliche Beschädigungs-/Reparaturtest wird weiterhin nicht durchgeführt.
 
 ## Oberfläche und Transparenz
 
@@ -104,6 +106,6 @@ Die Schaltfläche „Info & Hinweise“ erläutert Paketprüfung, Gateway-/Backe
 - Die Lizenz- und Drittanbieterdateien werden zusammen mit dem Release bereitgestellt.
 
 
-## Update-Schutz für gemeinsame Skia-Laufzeiten (7.0.0.5)
+## Update-Schutz für gemeinsame Skia-Laufzeiten (Setup 0.4.1 / SMD 7.0.0.5)
 
 Die verwaltete und native SkiaSharp-2.88.9-Laufzeit wird beim Update anhand ihrer SHA-256-Prüfsumme mit dem Paket verglichen. Ist die Datei bereits identisch, bleibt sie unangetastet. Nur bei einer Abweichung wird vor jeder Installationsänderung ein exklusiver Schreibzugriff geprüft. Ist die Datei noch durch einen anderen Prozess geöffnet, bricht das Setup bereits vor Backups, Plugin-Kopien oder Portänderungen mit einer verständlichen Meldung ab. Der Dateiaustausch und die Wiederherstellung erfolgen über temporäre Dateien im Zielverzeichnis und atomare Dateisystemoperationen.
