@@ -164,7 +164,7 @@ try {
     ) 'Bestehender Copy-Item-Installations- und Rollbackweg bleibt unveraendert'
 
     Check 'Changelog dokumentiert 7.0.0.9 und den offenen Serienlistenfehler' (
-        $changelog.Contains('## 7.0.0.9') -and $changelog.Contains('Channelrefresh') -and $changelog.Contains('Fallback') -and
+        $changelog.Contains('## 7.0.0.9') -and $changelog.Contains('RefreshInternetChannels') -and $changelog.Contains('Fallback') -and
         $changelog.Contains('Test-SMD709.ps1') -and
         $changelog.Contains('fehlerhafte MDBList-Serienlistenfall')
     ) 'Sprachkorrektur und separater offener Serienlistenpunkt sind dokumentiert'
