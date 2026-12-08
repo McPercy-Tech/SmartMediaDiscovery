@@ -189,7 +189,7 @@ namespace SmartMediaDiscovery.ChannelPoC
             if (list == null) throw new ArgumentNullException(nameof(list));
             if (string.IsNullOrWhiteSpace(list.Name)) GetListMetadata(list, apiKey, cancellationToken);
             offset = Math.Max(0, offset);
-            var cacheKey = (list.CanonicalUrl ?? (list.Username + "/" + list.Slug)) + "|" + (apiKey ?? string.Empty) + "/unified-array/poster-only-v2/" + offset.ToString(CultureInfo.InvariantCulture);
+            var cacheKey = (list.CanonicalUrl ?? (list.Username + "/" + list.Slug)) + "|" + (apiKey ?? string.Empty) + "/unified-array/poster-description-v5/" + offset.ToString(CultureInfo.InvariantCulture);
             CacheEntry cached;
             lock (CacheLock)
             {
@@ -204,7 +204,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                 "?apikey=" + Uri.EscapeDataString(apiKey ?? string.Empty) +
                 "&limit=" + PageSize.ToString(CultureInfo.InvariantCulture) +
                 "&offset=" + offset.ToString(CultureInfo.InvariantCulture) +
-                "&unified=true&append_to_response=poster" +
+                "&unified=true&append_to_response=poster,description" +
                 (list.IsOfficial ? "&mediatype=" + Uri.EscapeDataString(list.OfficialMediaType ?? "movie") : string.Empty);
 
             var request = (HttpWebRequest)WebRequest.Create(url);
@@ -286,7 +286,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                 {
                     Results = entries,
                     TotalResults = total,
-                    PosterExtractionDiagnostic = "Antwortformat=" + responseFormat + " | Film-Overview=bewusst_ignoriert | Serien-Overview=bewusst_ignoriert | " + posterDiagnostic
+                    PosterExtractionDiagnostic = "Antwortformat=" + responseFormat + " | Filmbeschreibungen=" + entries.Count(x => x.Movie != null && !string.IsNullOrWhiteSpace(x.Movie.Overview)).ToString(CultureInfo.InvariantCulture) + " | Serienbeschreibungen=" + entries.Count(x => x.Series != null && !string.IsNullOrWhiteSpace(x.Series.Overview)).ToString(CultureInfo.InvariantCulture) + " | " + posterDiagnostic
                 };
                 lock (CacheLock)
                     PageCache[cacheKey] = new CacheEntry { Response = result, ExpiresUtc = DateTime.UtcNow.Add(CacheDuration) };
@@ -314,8 +314,8 @@ namespace SmartMediaDiscovery.ChannelPoC
                 {
                     Title = raw.Title.Trim(),
                     Year = raw.ReleaseYear > 0 ? (int?)raw.ReleaseYear : (raw.Year > 0 ? (int?)raw.Year : null),
-                    // Movie descriptions from MDBList are not language-selected; Emby supplies the localized overview.
-                    Overview = null,
+                    // Keep MDBList as a visible fallback until Emby supplies its preferred-language overview.
+                    Overview = string.IsNullOrWhiteSpace(raw.Description) ? raw.Overview : raw.Description,
                     ImageUrl = poster,
                     Ids = new DiscoveryMovieIds { Imdb = imdb, Tmdb = tmdb, Trakt = 0 },
                     SourceId = tmdb.HasValue && tmdb.Value > 0 ? "tmdb-" + tmdb.Value.ToString(CultureInfo.InvariantCulture) :
@@ -341,7 +341,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                 {
                     Title = raw.Title.Trim(),
                     Year = year > 0 ? (int?)year : null,
-                    Overview = null,
+                    Overview = string.IsNullOrWhiteSpace(raw.Description) ? raw.Overview : raw.Description,
                     FirstAired = string.IsNullOrWhiteSpace(raw.FirstAirDate) ? raw.ReleaseDate : raw.FirstAirDate,
                     ImageUrl = poster,
                     Ids = new DiscoverySeriesIds { Imdb = imdb, Tmdb = tmdb, Tvdb = tvdb },
