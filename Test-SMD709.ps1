@@ -83,8 +83,15 @@ try {
         $channel.Contains('MDBListMixedClient.GetItems(list, apiKey, offset') -and
         $channel.Contains('_metadataLanguageBridge.Schedule(matches)') -and
         $channel.Contains('GetMDBListMovieItemKey') -and
-        $channel.Contains('GetMDBListSeriesExternalId')
-    ) 'Der Emby-Task Refresh Channels laedt die Fallbackbeschreibungen fuer bekannte Film- und Serieneintraege direkt erneut von MDBList'
+        $channel.Contains('GetMDBListSeriesExternalId') -and
+        $channel.Contains('var hasApiKey = !string.IsNullOrWhiteSpace(apiKey);') -and
+        $channel.Contains('var scheduledExternalIds = new HashSet<string>') -and
+        $channel.Contains('var fallbackOnly = new List<ChannelItemInfo>();') -and
+        $channel.Contains('Overview = item.Overview,') -and
+        $channel.Contains('if (!hasApiKey) continue;') -and
+        $bridge.Contains('await _refreshStoredFallbacks().ConfigureAwait(false);') -and
+        $bridge.Contains('return;')
+    ) 'Der Emby-Task Refresh Channels laedt Fallbacktexte erneut und plant uebrige gespeicherte Items aus dem Bestand ein'
 
     Check 'Der Refresh wartet auf Embys ersten Kanal-Metadatenlauf' (
         $bridge.Contains('var internalId = item.InternalId;') -and
@@ -145,7 +152,9 @@ try {
     Check 'Nicht-MDBList-Quellen behalten ihre bisherige Beschreibung' (
         $channel.Contains('Overview = string.IsNullOrWhiteSpace(movie.Overview) ? null : movie.Overview,') -and
         $channel.Contains('Overview = string.IsNullOrWhiteSpace(series.Overview) ? null : series.Overview,') -and
-        $channel.Contains('if (hasMDBListFolderKey) providerIds["SmdMDBList"] = "1";')
+        $channel.Contains('if (hasMDBListFolderKey) providerIds["SmdMDBList"] = "1";') -and
+        $channel.Contains('Fallbackbeschreibungen={2}') -and
+        -not $channel.Contains('MDBListOverview=ignoriert')
     ) 'Die Aenderung beschraenkt sich auf MDBList; Sonarr-Suchergebnisse und andere Filmquellen bleiben bestehen'
 
     Check 'Channel- und Artwork-Kennungen bleiben unveraendert' (
