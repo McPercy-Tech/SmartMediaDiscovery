@@ -99,7 +99,9 @@ namespace SmartMediaDiscovery.ChannelPoC
         {
             var scheduledTask = e == null || e.Task == null ? null : e.Task.ScheduledTask;
             if (scheduledTask == null ||
-                !string.Equals(scheduledTask.Key, "RefreshInternetChannels", StringComparison.Ordinal))
+                !string.Equals(scheduledTask.Key, "RefreshInternetChannels", StringComparison.Ordinal) ||
+                e.Result == null ||
+                e.Result.Status != TaskCompletionStatus.Completed)
                 return;
 
             _logger.Info("SMD-METADATA-LANGUAGE: Emby-Channelrefresh abgeschlossen; gespeicherte MDBList-Eintraege werden lokalisiert.");
