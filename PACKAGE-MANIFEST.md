@@ -1,13 +1,13 @@
-﻿# Paketmanifest – Smart Media Discovery 7.0.0.10
+﻿# Paketmanifest – Smart Media Discovery 7.0.0.11
 
-> **Aktueller Quellstand auf `main`: 7.0.0.10 (neues Binärpaket noch nicht erstellt).** Die eingecheckte `Release/SMD-Package.zip` enthält noch SMD 7.0.0.5. Das Setup bleibt separat mit Version 0.4.1 versioniert; seine sichtbare Paketversionsanzeige und der Deinstallations-Fallback wurden im Quellcode auf 7.0.0.10 angepasst. Für ein konsistentes Release müssen daher `SMD-Package.zip` und `SMD-Setup.exe` neu gebaut werden. Die Setup-Versionsnummer bleibt 0.4.1.
+> **Aktueller Quellstand auf `main`: 7.0.0.11 (neues Binärpaket noch nicht erstellt).** Die eingecheckte `Release/SMD-Package.zip` enthält noch SMD 7.0.0.5. Das Setup bleibt separat mit Version 0.4.1 versioniert; seine sichtbare Paketversionsanzeige und der Deinstallations-Fallback wurden im Quellcode auf 7.0.0.11 angepasst. Für ein konsistentes Release müssen daher `SMD-Package.zip` und `SMD-Setup.exe` neu gebaut werden. Die Setup-Versionsnummer bleibt 0.4.1.
 
-- Paketversion des aktuellen Quellstands: `7.0.0.10`
-- Plugin-Assembly im aktuellen Quellstand: `SmartMediaDiscovery.ChannelPoC.dll`, Version `7.0.0.10`
+- Paketversion des aktuellen Quellstands: `7.0.0.11`
+- Plugin-Assembly im aktuellen Quellstand: `SmartMediaDiscovery.ChannelPoC.dll`, Version `7.0.0.11`
 - Setup-interne Version: `0.4.1` (eigenständige Windows-x64-Anwendung)
 - Channel-DataVersion: `81` (unverändert, kein Cache-Reset)
 - Artwork-URL-Revision: `610` (unverändert)
-- Metadatenmarker: `v48` für übrige Filmquellen; MDBList-Filmmarker `metadata-refresh-mdblist-v2`; MDBList-Sprachmarker `smd-mdblist-language-refresh-v3`
+- Metadatenmarker: `v48` für übrige Filmquellen; MDBList-Filmmarker `metadata-refresh-mdblist-v2`; MDBList-Sprachmarker `smd-mdblist-language-refresh-v4`
 - ImageEnhancer-Cachekennung: `v21` (für die E-Farbkorrektur aktualisiert)
 - Gateway: `SMD.SearchGateway`, Version `0.9.0` (unveränderter Begleitprozess)
 - Zielsystem: Emby Server `4.10.x`, Windows x64
@@ -22,9 +22,22 @@
 - `Test-SMD707.ps1`: historische statische Prüfung des Zwischenstands 7.0.0.7 (read-only)
 - `Test-SMD708.ps1`: historische statische Prüfung des Zwischenstands 7.0.0.8 (read-only)
 - `Test-SMD709.ps1`: historische statische Regressionprüfung der Channel-Refresh-Anbindung, MDBList-Fallbacks und Emby-Sprachweitergabe (read-only)
-- `Test-SMD710.ps1`: aktuelle statische Regressionprüfung der E-Badge-Farben, nullable MDBList-Seriendaten, Fallbacks und Versionierung (read-only)
+- `Test-SMD710.ps1`: historische statische Regressionprüfung der E-Badge-Farben und nullable MDBList-Seriendaten (read-only)
+- `Test-SMD711.ps1`: aktuelle statische Regressionprüfung der Marker-Fingerprints und des Sprachrefreshs nach automatischem Emby-Channel-Refresh (read-only)
 - `Test-SMD705-Endpoint.ps1`: Liveprüfung von Gateway-Health und 20 Artwork-Endpunkten
 - `Verify-Package.ps1`: prüft Vollständigkeit, Windows-PowerShell-5.1-Kodierung, Versionen, Firewall-/Konfigurationsdialoge und Rechtstexte
+
+## 7.0.0.11 – Persistenter Sprachrefresh nach Emby-Kanalrefresh
+
+- Aktueller Quellstand auf main: 7.0.0.11; noch nicht als Binärpaket veröffentlicht.
+- Der Sprach-Bridge wartet batchweise auf das Ende von Embys automatischen Metadatenläufen, bevor er Marker prüft.
+- Danach wird jedes gespeicherte MDBList-Item erneut aus Embys Datenbank geladen.
+- Sprachmarker v4 speichern bevorzugte Sprache und SHA-256-Fingerprint der zuletzt erfolgreich gelieferten Overview. Ein Marker überspringt den Refresh nur bei weiterhin identischem Beschreibungstext.
+- Wird eine lokalisierte Beschreibung beim automatischen Channel-Refresh durch den englischen MDBList-Fallback ersetzt, erkennt SMD die Abweichung und startet den gezielten Emby-Refresh erneut.
+- Normale MDBList-Serienlisten und Serien in gemischten Listen verwenden denselben Pfad. Sonarr-Suchergebnisse bleiben ausgeschlossen.
+- Channel-DataVersion 81, Artwork-Revision 610, ImageEnhancer v21, MDBList-Metadatenmarker v2, Gateway 0.9.0 und Setup 0.4.1 bleiben unverändert.
+- Test-SMD711.ps1 prüft Markerformat, SHA-256-Vergleich, Reihenfolge nach dem Channel-Refresh und Versionierung.
+- Windows-Build, Paket-Erstellung, Setup-Build, Installation und Emby-Neustart-/Channel-Refresh-Laufzeittest stehen noch aus.
 
 ## 7.0.0.10 – MDBList-Serienrobustheit und E-Badge-Farben
 
