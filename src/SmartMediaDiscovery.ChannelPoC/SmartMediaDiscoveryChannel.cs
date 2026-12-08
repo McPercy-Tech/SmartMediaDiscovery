@@ -786,9 +786,8 @@ namespace SmartMediaDiscovery.ChannelPoC
                 var pageMovies = response.Results.Skip(skip).Take(requestedCount)
                     .Where(movie => movie != null && !string.IsNullOrWhiteSpace(movie.Title)).ToList();
                 var posterCount = pageMovies.Count(movie => !string.IsNullOrWhiteSpace(movie.ImageUrl));
-                _logger.Info("SMD-MDBLIST POSTER/DESCRIPTION PAGE: Liste={0} | Filme={1} | PosterUrls={2} | OhnePosterUrl={3} | Beschreibungen={4} | AppendToResponse=poster,description | Parser={5}",
+                _logger.Info("SMD-MDBLIST POSTER PAGE: Liste={0} | Filme={1} | PosterUrls={2} | OhnePosterUrl={3} | MDBListOverview=ignoriert | AppendToResponse=poster | Parser={4}",
                     list.Name ?? list.Slug, pageMovies.Count, posterCount, pageMovies.Count - posterCount,
-                    pageMovies.Count(movie => !string.IsNullOrWhiteSpace(movie.Overview)),
                     response.PosterExtractionDiagnostic ?? "keine Diagnose");
                 var items = pageMovies.Select(movie => CreateMovieItem(movie, presence, source, list.FolderKey)).ToList();
                 _metadataLanguageBridge.Schedule(items);
@@ -1258,8 +1257,8 @@ namespace SmartMediaDiscovery.ChannelPoC
                 Name = MoviePresenceService.StripDisplayYearSuffix(movie.Title, year),
                 OriginalTitle = string.IsNullOrWhiteSpace(movie.OriginalTitle) ? null : MoviePresenceService.StripDisplayYearSuffix(movie.OriginalTitle, year),
                 // MDBList descriptions are not language-selected. Keep the MDBList Overview
-                // empty; SmdChannelMetadataLanguageBridge supplies Emby's server language
-                // before its own Movie/Series metadata providers are run.
+                // empty; SmdChannelMetadataLanguageBridge later runs Emby's metadata
+                // providers explicitly with the server language on this persisted item.
                 Overview = isMDBListSource || string.IsNullOrWhiteSpace(movie.Overview) ? null : movie.Overview,
                 Type = ChannelItemType.Media,
                 MediaType = ChannelMediaType.Video,
