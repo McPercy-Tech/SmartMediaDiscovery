@@ -1098,7 +1098,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                 Id = SeriesItemFolderPrefix + itemId,
                 Name = series.Title.Trim(),
                 OriginalTitle = string.IsNullOrWhiteSpace(series.OriginalTitle) ? null : series.OriginalTitle.Trim(),
-                Overview = isMDBListSeriesItem || string.IsNullOrWhiteSpace(series.Overview) ? null : series.Overview,
+                Overview = string.IsNullOrWhiteSpace(series.Overview) ? null : series.Overview,
                 Type = ChannelItemType.Folder,
                 FolderType = ChannelFolderType.Series,
                 MediaType = ChannelMediaType.Video,
@@ -1238,8 +1238,9 @@ namespace SmartMediaDiscovery.ChannelPoC
                 presence.RadarrSnapshotStale, (int)presence.RadarrSnapshotAge.TotalSeconds);
             if (isMDBListSource)
             {
-                _logger.Info("SMD-MDBLIST-MOVIE-ITEM: Titel={0} | ListFolderKey={1} | ItemId={2} | MDBListOverview=ignoriert | EmbyOverview=leer | ForceUpdate={3} | Metadatenmarker={4}",
+                _logger.Info("SMD-MDBLIST-MOVIE-ITEM: Titel={0} | ListFolderKey={1} | ItemId={2} | MDBListFallback={3} | ForceUpdate={4} | Metadatenmarker={5}",
                     displayTitle, listItemKey ?? "-", channelItemId,
+                    string.IsNullOrWhiteSpace(movie.Overview) ? "fehlt" : "vorhanden",
                     forceMetadataRefresh, metadataRefreshMarker);
                 _logger.Info("SMD-POSTER: Titel={0} | Quelle=MDBList | PosterUrl={1} | ChannelImageUrl={2} | TMDb={3}",
                     displayTitle,
@@ -1258,10 +1259,9 @@ namespace SmartMediaDiscovery.ChannelPoC
                 Id = channelItemId,
                 Name = MoviePresenceService.StripDisplayYearSuffix(movie.Title, year),
                 OriginalTitle = string.IsNullOrWhiteSpace(movie.OriginalTitle) ? null : MoviePresenceService.StripDisplayYearSuffix(movie.OriginalTitle, year),
-                // MDBList descriptions are not language-selected. Keep the MDBList Overview
-                // empty; SmdChannelMetadataLanguageBridge later runs Emby's metadata
-                // providers explicitly with the server language on this persisted item.
-                Overview = isMDBListSource || string.IsNullOrWhiteSpace(movie.Overview) ? null : movie.Overview,
+                // MDBList supplies an immediate fallback; the language bridge subsequently
+                // asks Emby's metadata providers for the server-preferred language.
+                Overview = string.IsNullOrWhiteSpace(movie.Overview) ? null : movie.Overview,
                 Type = ChannelItemType.Media,
                 MediaType = ChannelMediaType.Video,
                 ContentType = ChannelMediaContentType.Movie,
@@ -1274,10 +1274,10 @@ namespace SmartMediaDiscovery.ChannelPoC
                 ImageUrl = !string.IsNullOrWhiteSpace(movie.ImageUrl) ? movie.ImageUrl.Trim() : SmdArtworkUrls.GetFallbackPosterUrl(),
                 DateCreated = DateTimeOffset.UtcNow,
                 DateModified = DateTimeOffset.UtcNow,
-                // MDBList Overview is deliberately left empty so Emby's configured providers
-                // can supply the server-language description. No Overview field lock is applied.
-                // The list-scoped v2 marker requests a fresh metadata pass; other movie sources
-                // retain the established v48 refresh policy.
+                // MDBList Overview is a visible fallback. The language bridge runs a
+                // server-language metadata refresh after Emby's channel refresh; it restores
+                // this fallback if the configured providers cannot supply a localized Overview.
+                // Other movie sources retain the established v48 refresh policy.
                 ForceUpdate = forceMetadataRefresh,
                 ProviderIds = providerIds
             };
