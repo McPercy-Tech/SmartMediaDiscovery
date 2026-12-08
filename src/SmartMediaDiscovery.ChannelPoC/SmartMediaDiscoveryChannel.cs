@@ -1155,6 +1155,11 @@ namespace SmartMediaDiscovery.ChannelPoC
 
                 foreach (var list in MDBListClient.ParseConfiguredLists(configuration.MDBListUrls))
                 {
+                    if (string.IsNullOrWhiteSpace(list.Name))
+                    {
+                        try { MDBListClient.GetListMetadata(list, apiKey, CancellationToken.None); }
+                        catch (Exception ex) { _logger.Warn("SMD-METADATA-LANGUAGE: MDBList-Listenname konnte fuer Fallback-Zuordnung nicht geladen werden | Slug={0} | Fehler={1}", list.Slug, ex.Message); }
+                    }
                     var currentPrefix = "mdblist-" + (list.FolderKey ?? string.Empty).Trim().ToLowerInvariant() + "-movie-";
                     var legacySource = "MDBList: " + (list.Name ?? list.Slug);
                     var legacyPrefix = legacySource.ToLowerInvariant() + "-movie-";
@@ -1288,6 +1293,11 @@ namespace SmartMediaDiscovery.ChannelPoC
 
                 foreach (var list in MDBListMixedClient.ParseConfiguredLists(configuration.MDBListMixedUrls))
                 {
+                    if (string.IsNullOrWhiteSpace(list.Name))
+                    {
+                        try { MDBListMixedClient.GetListMetadata(list, apiKey, CancellationToken.None); }
+                        catch (Exception ex) { _logger.Warn("SMD-METADATA-LANGUAGE: MDBList-Mixed-Listenname konnte fuer Fallback-Zuordnung nicht geladen werden | Slug={0} | Fehler={1}", list.Slug, ex.Message); }
+                    }
                     var currentMoviePrefix = "mdblist-" + (list.FolderKey ?? string.Empty).Trim().ToLowerInvariant() + "-movie-";
                     var legacySource = ("MDBList: " + (list.Name ?? list.Slug) + " [" + list.FolderKey + "]").ToLowerInvariant();
                     var legacyMoviePrefix = legacySource + "-movie-";
