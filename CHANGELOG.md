@@ -1,17 +1,26 @@
 # Changelog – Smart Media Discovery
 
-## 7.0.0.8 – Sprachrichtige MDBList-Film-Inhaltsangaben über Emby
+## 7.0.0.9 – Deutsche MDBList-Metadaten für Filme und Serien
 
-- MDBList-Filmlisten fordern für Filme nur noch Poster an. Die sprachuneindeutigen MDBList-Felder `description` und `overview` werden nicht mehr als Film-Inhaltsangabe verwendet.
-- In gemischten MDBList-Listen bleibt die vorhandene Serienbeschreibung erhalten; bei Filmen wird die MDBList-Beschreibung bewusst ignoriert.
-- Das Filmfeld `Overview` bleibt für MDBList-Einträge leer und ungesperrt. Emby kann dadurch seine konfigurierten Metadatenanbieter anhand der vorhandenen TMDb-/IMDb-IDs nutzen und die Inhaltsangabe in der eingestellten Sprache laden.
-- Ein neuer MDBList-Metadatenmarker `metadata-refresh-mdblist-v2` fordert bestehende listenbezogene Film-Items einmalig erneut zur Metadatenaktualisierung an. Andere Filmquellen behalten `v48`.
-- Die Film-Item-IDs bleiben listenbezogen und stabil. Es gibt keinen globalen Channel-DataVersion- oder Artwork-Cache-Reset.
-- Die Diagnose `SMD-MDBLIST-MOVIE-ITEM` protokolliert, dass die MDBList-Beschreibung ignoriert und das Film-Overview Emby überlassen wird.
-- Serienverarbeitung, Radarr-/Sonarr-/Lidarr-Logik, Artworks, UI, Gateway und SMD Setup 0.4.1 bleiben unverändert.
-- Produkt-/Paket-/Plugin-Assemblyversion auf `7.0.0.8` angehoben.
-- `Test-SMD708.ps1` prüft Versionierung, normale und gemischte MDBList-Pfade, den neuen Refreshmarker, das leere Film-Overview und die unveränderte Installationslogik.
-- **Abnahmegrenze:** Quellcode und Regressionstest sind in GitHub vorbereitet. Windows-.NET-Build, Paket-Erstellung, Installation sowie Emby-Laufzeittest müssen noch auf dem Zielrechner erfolgen. Die vorhandenen Release-Binärdateien bleiben bis dahin auf 7.0.0.5.
+- **Korrektur des Sprachproblems:** Emby-Kanaleinträge liegen außerhalb normaler CollectionFolder. Embys `GetLibraryOptions(item)` liefert für sie leere Standardoptionen; die globale bevorzugte Metadatensprache wurde daher nicht zuverlässig an TMDb-/TVDb-Metadatenabfragen weitergereicht.
+- Neuer `SmdChannelMetadataLanguageBridge`: setzt bei neuen und bestehenden MDBList-Kanaleinträgen `BaseItem.PreferredMetadataLanguage` auf Embys `PreferredMetadataLanguage`, ersatzweise `UICulture`.
+- Bestehende MDBList-Film- und Serienitems werden anhand ihrer Kanal-/Provider-Kennungen erkannt. Ihr altes `Overview` wird einmalig geleert und `DateLastRefreshed` zurückgesetzt. Der nachfolgende normale Emby-Channel-Metadatenlauf wird dadurch erneut ausgeführt und kann die Spracheinstellung nutzen.
+- Der Sprachmarker `smd-mdblist-language-refresh-v1` wird in Embys ProgramData gespeichert und pro Item sowie Sprache nur einmal angewandt. Bei einer Änderung der bevorzugten Sprache entsteht ein eigener Marker.
+- Normale MDBList-Serienlisten fordern nur noch Poster an. `description` und `overview` werden nicht mehr als Serien-Inhaltsangabe verwendet.
+- Gemischte MDBList-Listen fordern ebenfalls nur noch Poster an. Weder Film- noch Serienbeschreibungen aus MDBList werden übernommen.
+- Neue MDBList-Kanaleinträge erhalten den Provider-Marker `SmdMDBList`. Die vorhandenen listenbezogenen Film-IDs und Serien-IDs bleiben stabil; es gibt keinen globalen DataVersion-/Artwork-Reset.
+- Nicht-MDBList-Filmquellen bleiben unverändert. Sonarr-Suchergebnisse behalten ihren separaten Serienpfad.
+- Channel-DataVersion **81**, Artwork-URL-Revision **610**, ImageEnhancer-Cachekennung **v20**, Gateway **0.9.0** und SMD Setup **0.4.1** bleiben unverändert.
+- `Test-SMD709.ps1` deckt die Sprachweitergabe, den einmaligen Bestand-Reset, poster-only-Abfragen, Versionierung und Installationslogik ab.
+- **Separater offener Punkt:** Der zuvor angesprochene fehlerhafte MDBList-Serienlistenfall ist ausdrücklich noch nicht behoben und bleibt als eigener Punkt für die nächste Korrektur vorgemerkt. Er wurde nicht mit der Sprachkorrektur vermischt.
+- **Abnahmegrenze:** GitHub-Quellcode und Regressionstest sind vorbereitet. Windows-.NET-Build, Paket-Erstellung, Installation sowie Emby-Laufzeittest müssen noch auf dem Zielrechner erfolgen. Vorhandene Release-Binärdateien bleiben bis dahin auf 7.0.0.5.
+
+## 7.0.0.8 – Sprachrichtige MDBList-Film-Inhaltsangaben über Emby (unzureichender Zwischenstand)
+
+- MDBList-Filmlisten forderten nur noch Poster an und übernahmen keine sprachuneindeutigen Film-Beschreibungen.
+- Die Version überließ die Film-Overview jedoch ohne explizite Sprachweitergabe Emby. Dadurch blieben Film-Inhaltsangaben leer; die Serienbeschreibungen wurden weiterhin aus MDBList übernommen und waren bei den Stichproben englisch.
+- Dieser Ansatz war nicht ausreichend und wird in 7.0.0.9 durch die explizite Emby-Sprachweitergabe sowie die Korrektur der Serienpfade ersetzt.
+- Das damalige Paket blieb auf 7.0.0.5; ein Windows-Build und Emby-Laufzeittest wurden nicht durchgeführt.
 
 ## 7.0.0.7 – MDBList-Film-Item-IDs und erste Beschreibungsübernahme
 
