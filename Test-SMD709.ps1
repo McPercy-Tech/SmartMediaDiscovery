@@ -61,6 +61,7 @@ try {
     Check 'Der Sprachrefresh haengt nicht an Bibliotheksereignissen' (
         -not $bridge.Contains('ItemAdding +=') -and
         -not $bridge.Contains('ItemUpdated +=') -and
+        $bridge.Contains('using MediaBrowser.Controller.Channels;') -and
         $bridge.Contains('public void Schedule(IEnumerable<ChannelItemInfo> channelItems)') -and
         $bridge.Contains('candidate.ChannelId != Guid.Empty') -and
         $bridge.Contains('candidate.ExternalId, request.ExternalId')
