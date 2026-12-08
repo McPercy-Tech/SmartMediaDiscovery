@@ -100,7 +100,7 @@ namespace SmartMediaDiscovery.ChannelPoC
 
         private void OnTaskCompleted(object sender, TaskCompletionEventArgs e)
         {
-            var scheduledTask = e == null || e.Task == null ? null : e.Task.ScheduledTask;
+            var scheduledTask = e == null || e.Task == null ? null : e.Task.ScheduledTask as IConfigurableScheduledTask;
             if (scheduledTask == null ||
                 !string.Equals(scheduledTask.Key, "RefreshInternetChannels", StringComparison.Ordinal) ||
                 e.Result == null ||
