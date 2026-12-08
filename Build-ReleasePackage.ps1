@@ -1,6 +1,6 @@
 ﻿$ErrorActionPreference = 'Stop'
-$ProductVersion = '7.0.0.8'
-$PluginAssemblyVersion = '7.0.0.8'
+$ProductVersion = '7.0.0.9'
+$PluginAssemblyVersion = '7.0.0.9'
 $Root = $PSScriptRoot
 $PluginProject = Join-Path $Root 'src\SmartMediaDiscovery.ChannelPoC\SmartMediaDiscovery.ChannelPoC.csproj'
 $PluginOutputDir = Join-Path $Root 'src\SmartMediaDiscovery.ChannelPoC\bin\Release\netstandard2.0'
