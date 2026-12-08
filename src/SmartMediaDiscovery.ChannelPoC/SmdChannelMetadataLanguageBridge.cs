@@ -313,7 +313,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                     if (!embyOverviewFound && !string.IsNullOrWhiteSpace(fallbackOverview))
                     {
                         item.Overview = fallbackOverview;
-                        _libraryManager.UpdateItem(item, parent, ItemUpdateType.MetadataEdit);
+                        _libraryManager.UpdateItem(item, parent, ItemUpdateType.MetadataEdit, CancellationToken.None);
                         fallbackRestored = true;
                     }
 
@@ -339,7 +339,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                         {
                             item.Overview = request.FallbackOverview;
                             var fallbackParent = _libraryManager.GetItemById(item.ParentId);
-                            _libraryManager.UpdateItem(item, fallbackParent, ItemUpdateType.MetadataEdit);
+                            _libraryManager.UpdateItem(item, fallbackParent, ItemUpdateType.MetadataEdit, CancellationToken.None);
                         }
                         catch (Exception restoreError)
                         {
