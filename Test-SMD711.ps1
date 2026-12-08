@@ -215,7 +215,7 @@ try {
 
     Check 'Emby-Kanalrefresh wird vor der Markerentscheidung vollständig abgewartet' (
         $bridge.Contains('WaitForEmbyRefreshIdleAsync(found.Values)') -and
-        $bridge.Contains('HashSet<Guid> WaitForEmbyRefreshIdleAsync(IEnumerable<BaseItem> items)') -and
+        $bridge.Contains('Task<HashSet<Guid>> WaitForEmbyRefreshIdleAsync(IEnumerable<BaseItem> items)') -and
         $bridge.Contains('consecutiveIdleChecks[pair.Key] >= 3') -and
         $bridge.IndexOf('WaitForEmbyRefreshIdleAsync(found.Values)') -ge 0 -and
         $bridge.IndexOf('IsLanguageMarkerCurrent(markerPath, language, item.Overview)') -gt $bridge.IndexOf('WaitForEmbyRefreshIdleAsync(found.Values)') -and
