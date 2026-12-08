@@ -1,6 +1,6 @@
-﻿# Paketmanifest – Smart Media Discovery 7.0.0.5
+﻿# Paketmanifest – Smart Media Discovery 7.0.0.10
 
-> **Aktueller Quellstand auf `main`: 7.0.0.10 (noch nicht als neues Binärpaket erstellt).** Die eingecheckte `Release/SMD-Package.zip` enthält noch SMD 7.0.0.5. `SMD-Setup.exe` ist separat mit Version 0.4.1 versioniert und nicht an die Plugin-Version gebunden. Da sich für 7.0.0.10 weder Setup-Code noch Paketformat ändern, muss nur `SMD-Package.zip` neu gebaut werden; die vorhandene Setup-EXE bleibt kompatibel.
+> **Aktueller Quellstand auf `main`: 7.0.0.10 (neues Binärpaket noch nicht erstellt).** Die eingecheckte `Release/SMD-Package.zip` enthält noch SMD 7.0.0.5. Das Setup bleibt separat mit Version 0.4.1 versioniert; seine sichtbare Paketversionsanzeige und der Deinstallations-Fallback wurden im Quellcode auf 7.0.0.10 angepasst. Für ein konsistentes Release müssen daher `SMD-Package.zip` und `SMD-Setup.exe` neu gebaut werden. Die Setup-Versionsnummer bleibt 0.4.1.
 
 - Paketversion des aktuellen Quellstands: `7.0.0.10`
 - Plugin-Assembly im aktuellen Quellstand: `SmartMediaDiscovery.ChannelPoC.dll`, Version `7.0.0.10`
@@ -35,7 +35,7 @@
 - Posterauflösung fällt von der MDBList-ID auf die TMDb-ID zurück; fehlt eine MDBList-ID, kann die bestehende externe ID bzw. Titel-/Jahr-Fallbackkennung verwendet werden.
 - Channel-DataVersion 81, Artwork-Revision 610, Metadatenmarker, Gateway 0.9.0 und Setup 0.4.1 bleiben unverändert.
 - Test-SMD710.ps1 prüft die beiden Fehlerkorrekturen und die Versionierung.
-- Windows-Build, Paket-Erstellung, Installation und Emby-Laufzeittest stehen noch aus. Die eingecheckte `Release/SMD-Package.zip` ist noch 7.0.0.5; die separat versionierte Setup-EXE bleibt bei 0.4.1 und benötigt für diesen Bugfix keinen Neubau.
+- Windows-Build, Paket-Erstellung, Setup-Build, Installation und Emby-Laufzeittest stehen noch aus. Die eingecheckte `Release/SMD-Package.zip` ist noch 7.0.0.5; die vorhandene Setup-EXE zeigt ebenfalls noch den alten Paketstand. Nach der Quellenanpassung müssen beide Artefakte neu gebaut werden.
 
 ## 7.0.0.9 – Deutsche MDBList-Metadaten für Filme und Serien
 
