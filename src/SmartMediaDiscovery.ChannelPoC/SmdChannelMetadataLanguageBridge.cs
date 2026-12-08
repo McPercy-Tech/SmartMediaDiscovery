@@ -185,8 +185,18 @@ namespace SmartMediaDiscovery.ChannelPoC
                         continue;
                     }
 
-                    // PreferredMetadataLanguage is intentionally non-persistent on
-                    // BaseItem. Set it on the very same object passed to RefreshFullItem.
+                    // Reacquire the persisted channel object after the first refresh.
+                    // PreferredMetadataLanguage is intentionally non-persistent, so it
+                    // must be set on the exact instance passed to RefreshFullItem.
+                    var persistedItem = _libraryManager.GetItemById(item.Id);
+                    if (persistedItem == null ||
+                        persistedItem.ChannelId == Guid.Empty ||
+                        !string.Equals(persistedItem.ExternalId, request.ExternalId, StringComparison.OrdinalIgnoreCase))
+                    {
+                        _logger.Warn("SMD-METADATA-LANGUAGE: Kanalitem ist nach dem ersten Refresh nicht mehr verfügbar | ExternalId={0}", request.ExternalId);
+                        continue;
+                    }
+                    item = persistedItem;
                     item.PreferredMetadataLanguage = language;
                     item.Overview = null;
                     item.DateLastRefreshed = default(DateTime);
@@ -247,7 +257,7 @@ namespace SmartMediaDiscovery.ChannelPoC
             return false;
         }
 
-        private IList<BaseItem> GetDiscoveryItems()
+        private BaseItem[] GetDiscoveryItems()
         {
             return _libraryManager.GetItemList(new InternalItemsQuery
             {
