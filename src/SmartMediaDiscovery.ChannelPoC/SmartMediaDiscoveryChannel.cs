@@ -5,13 +5,16 @@ using System.Linq;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using MediaBrowser.Common.Configuration;
 using MediaBrowser.Controller.Channels;
+using MediaBrowser.Controller.Configuration;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Providers;
 using MediaBrowser.Model.Channels;
 using MediaBrowser.Model.Drawing;
 using MediaBrowser.Model.Entities;
+using MediaBrowser.Model.IO;
 using MediaBrowser.Model.Logging;
 
 namespace SmartMediaDiscovery.ChannelPoC
@@ -73,11 +76,21 @@ namespace SmartMediaDiscovery.ChannelPoC
 
         private readonly ILibraryManager _libraryManager;
         private readonly ILogger _logger;
+        private readonly SmdChannelMetadataLanguageBridge _metadataLanguageBridge;
 
-        public SmartMediaDiscoveryChannel(ILibraryManager libraryManager, ILogManager logManager)
+        public SmartMediaDiscoveryChannel(
+            ILibraryManager libraryManager,
+            ILogManager logManager,
+            IProviderManager providerManager,
+            IServerConfigurationManager serverConfigurationManager,
+            IApplicationPaths applicationPaths,
+            IFileSystem fileSystem)
         {
             _libraryManager = libraryManager ?? throw new ArgumentNullException(nameof(libraryManager));
             _logger = (logManager ?? throw new ArgumentNullException(nameof(logManager))).GetLogger("SmartMediaDiscovery.ChannelPoC");
+            _metadataLanguageBridge = new SmdChannelMetadataLanguageBridge(
+                _libraryManager, providerManager, serverConfigurationManager,
+                applicationPaths, fileSystem, _logger);
         }
 
         public string Name => "Smart Media Discovery";
@@ -778,6 +791,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                     pageMovies.Count(movie => !string.IsNullOrWhiteSpace(movie.Overview)),
                     response.PosterExtractionDiagnostic ?? "keine Diagnose");
                 var items = pageMovies.Select(movie => CreateMovieItem(movie, presence, source, list.FolderKey)).ToList();
+                _metadataLanguageBridge.Schedule(items);
                 return new ChannelItemResult { Items = items, TotalRecordCount = response.TotalResults };
             }
             catch (OperationCanceledException) { throw; }
@@ -877,6 +891,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                     list.Name ?? list.Slug, pageSeries.Count, pageSeries.Count(x => !string.IsNullOrWhiteSpace(x.ImageUrl)),
                     response.PosterExtractionDiagnostic ?? "keine Diagnose");
                 var items = pageSeries.Select(series => CreateSeriesItem(series, presence, list.FolderKey)).ToList();
+                _metadataLanguageBridge.Schedule(items);
                 return new ChannelItemResult { Items = items, TotalRecordCount = response.TotalResults };
             }
             catch (OperationCanceledException) { throw; }
@@ -998,6 +1013,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                 _logger.Info("SMD-MIXED-LIST-PAGE: Liste={0} | Einträge={1} | Filme={2} | Serien={3} | Reihenfolge=MDBList-Rank | Bestandslogik=Bestandene Film-/Serienpfade",
                     list.Name ?? list.Slug, items.Count, items.Count(x => x.ContentType == ChannelMediaContentType.Movie),
                     items.Count(x => x.FolderType == ChannelFolderType.Series));
+                _metadataLanguageBridge.Schedule(items);
                 return new ChannelItemResult { Items = items, TotalRecordCount = response.TotalResults };
             }
             catch (OperationCanceledException) { throw; }
