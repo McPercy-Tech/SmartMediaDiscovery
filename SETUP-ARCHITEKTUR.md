@@ -81,15 +81,15 @@ SMD-Package.zip
 
 Das Manifest listet jede Nutzdatei mit relativem Pfad, Länge und SHA-256-Hash.
 
-## Status von SMD 7.0.0.10 und SMD Setup 0.4.1
+## Status von SMD 7.0.0.11 und SMD Setup 0.4.1
 
-SMD 7.0.0.10 ändert ausschließlich die Zuordnung der E-Badge-Farben und die Robustheit der MDBList-Seriendaten. Die Installationsengine, die Paketstruktur und das Manifest-Schema bleiben unverändert.
+SMD 7.0.0.11 korrigiert die Persistenz der sprachrichtigen MDBList-Beschreibungen nach Embys automatischem Channel-Refresh. Vorhandene Sprachmarker werden nicht mehr allein aufgrund ihrer Existenz akzeptiert: Der Bridge wartet auf den Abschluss der laufenden Kanal-Metadatenupdates, lädt danach die gespeicherte Overview erneut und vergleicht sie anhand eines SHA-256-Fingerprints mit dem zuletzt lokalisierten Text.
 
-SMD Setup bleibt separat auf Version 0.4.1. Die gemeinsame Installationsengine enthält weiterhin den Update-/Rollback-Schutz für gemeinsam genutzte SkiaSharp-Dateien: identische Dateien werden nicht überschrieben; abweichende Dateien werden vor Installationsänderungen auf eine Sperre geprüft; Dateiänderungen und Wiederherstellungen erfolgen atomar. Für diesen SMD-Stand wurden zusätzlich die sichtbare Paketversionsanzeige und der Deinstallations-Fallback in der Setup-EXE auf 7.0.0.10 ausgerichtet.
+Die Sprachmarkerkennung wird von v3 auf v4 angehoben. Dadurch werden alte Marker einmalig ignoriert und vorhandene MDBList-Einträge neu geprüft. Normale Serienlisten und Serien in gemischten Listen verwenden denselben Bridge-Pfad.
 
-Die eingecheckte `Release/SMD-Package.zip` enthält noch SMD 7.0.0.5. Die Setup-EXE zeigt dort noch den alten Paketstand. Für ein konsistentes 7.0.0.10-Release müssen daher sowohl `Build-ReleasePackage.ps1` als auch `Build-Setup.ps1` ausgeführt werden. Die Setup-interne Versionsnummer bleibt dabei 0.4.1.
+SMD Setup bleibt separat auf Version 0.4.1. Die sichtbare Paketversionsanzeige und der Deinstallations-Fallback sind auf 7.0.0.11 ausgerichtet. Für ein konsistentes Release müssen sowohl `Build-ReleasePackage.ps1` als auch `Build-Setup.ps1` ausgeführt werden. Die Setup-interne Versionsnummer bleibt 0.4.1.
 
-**Der neue 7.0.0.10-Quellstand ist noch nicht auf Windows gebaut, als Paket erstellt oder im Emby-Betrieb getestet.** Vor einer Freigabe müssen die statischen Prüfungen, beide Windows-Builds und die Installations-/Update-Laufzeittests auf dem Zielsystem erfolgreich sein. Der künstliche Beschädigungs-/Reparaturtest wird weiterhin nicht durchgeführt.
+**Der neue 7.0.0.11-Quellstand ist noch nicht auf Windows gebaut, als Paket erstellt oder im Emby-Neustart-/Channel-Refresh-Betrieb getestet.** Vor einer Freigabe müssen die statischen Prüfungen, beide Windows-Builds, das Setup-Update und der gezielte Neustarttest auf dem Zielsystem erfolgreich sein. Der künstliche Beschädigungs-/Reparaturtest wird weiterhin nicht durchgeführt.
 
 ## Oberfläche und Transparenz
 
