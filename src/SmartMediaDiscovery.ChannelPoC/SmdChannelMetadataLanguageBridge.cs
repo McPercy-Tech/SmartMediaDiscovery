@@ -244,7 +244,7 @@ namespace SmartMediaDiscovery.ChannelPoC
             var idleChecks = 0;
             for (var attempt = 0; attempt < 80; attempt++)
             {
-                var internalId = _libraryManager.GetInternalId(item.Id);
+                var internalId = item.InternalId;
                 var queued = _providerManager.GetRefreshQueue().Any(x => x.Item1 == internalId);
                 var active = _providerManager.GetRefreshProgress(internalId).HasValue;
                 if (!queued && !active)
