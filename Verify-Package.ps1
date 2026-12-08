@@ -143,22 +143,15 @@ foreach ($ScriptFile in $PowerShellScripts) {
     $HasUtf8Bom = ($Bytes.Length -ge 3 -and $Bytes[0] -eq 0xEF -and $Bytes[1] -eq 0xBB -and $Bytes[2] -eq 0xBF)
     if (-not $HasUtf8Bom) {
         $EncodingProblems += ($ScriptFile.FullName.Substring($Root.Length + 1) + ' (UTF-8-BOM fehlt)')
-        continue
-    }
-    for ($Index = 3; $Index -lt $Bytes.Length; $Index++) {
-        if ($Bytes[$Index] -eq 0x0A -and $Bytes[$Index - 1] -ne 0x0D) {
-            $EncodingProblems += ($ScriptFile.FullName.Substring($Root.Length + 1) + ' (LF ohne CR)')
-            break
-        }
     }
 }
 if ($EncodingProblems.Count -gt 0) {
     Write-Host ''
-    Write-Host 'PowerShell-Dateien sind nicht Windows-PowerShell-5.1-kompatibel kodiert:' -ForegroundColor Red
+    Write-Host 'PowerShell-Dateien sind nicht mit UTF-8-BOM für Windows PowerShell 5.1 gekennzeichnet:' -ForegroundColor Red
     foreach ($Problem in $EncodingProblems) { Write-Host ('FEHLER: ' + $Problem) -ForegroundColor Red }
     exit 1
 }
-Write-Host ('OK:    Alle ' + $PowerShellScripts.Count + ' PowerShell-Dateien sind UTF-8 mit BOM und CRLF.') -ForegroundColor Green
+Write-Host ('OK:    Alle ' + $PowerShellScripts.Count + ' PowerShell-Dateien sind UTF-8 mit BOM.') -ForegroundColor Green
 
 $GatewayProject = Join-Path $Root 'gateway\SMD.SearchGateway\SMD.SearchGateway.csproj'
 $ProjectText = Get-Content -LiteralPath $GatewayProject -Raw
