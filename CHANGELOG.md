@@ -2,18 +2,18 @@
 
 ## 7.0.0.9 – Deutsche MDBList-Metadaten für Filme und Serien
 
-- **Korrektur des Sprachproblems:** Emby-Kanaleinträge liegen außerhalb normaler CollectionFolder. Embys `GetLibraryOptions(item)` liefert für sie leere Standardoptionen; die globale bevorzugte Metadatensprache wurde daher nicht zuverlässig an TMDb-/TVDb-Metadatenabfragen weitergereicht.
-- Neuer `SmdChannelMetadataLanguageBridge`: setzt bei neuen und bestehenden MDBList-Kanaleinträgen `BaseItem.PreferredMetadataLanguage` auf Embys `PreferredMetadataLanguage`, ersatzweise `UICulture`.
-- Bestehende MDBList-Film- und Serienitems werden anhand ihrer Kanal-/Provider-Kennungen erkannt. Ihr altes `Overview` wird einmalig geleert und `DateLastRefreshed` zurückgesetzt. Der nachfolgende normale Emby-Channel-Metadatenlauf wird dadurch erneut ausgeführt und kann die Spracheinstellung nutzen.
-- Der Sprachmarker `smd-mdblist-language-refresh-v1` wird in Embys ProgramData gespeichert und pro Item sowie Sprache nur einmal angewandt. Bei einer Änderung der bevorzugten Sprache entsteht ein eigener Marker.
-- Normale MDBList-Serienlisten fordern nur noch Poster an. `description` und `overview` werden nicht mehr als Serien-Inhaltsangabe verwendet.
-- Gemischte MDBList-Listen fordern ebenfalls nur noch Poster an. Weder Film- noch Serienbeschreibungen aus MDBList werden übernommen.
-- Neue MDBList-Kanaleinträge erhalten den Provider-Marker `SmdMDBList`. Die vorhandenen listenbezogenen Film-IDs und Serien-IDs bleiben stabil; es gibt keinen globalen DataVersion-/Artwork-Reset.
+- Ursache geklärt: Emby-Kanaleinträge vom Typ SourceType.Channel sind keine normalen Bibliothekseinträge. Embys LibraryManager überspringt für diese Items die Bibliotheksereignisse ItemAdded und ItemUpdated; ein darauf beruhender Sprach-Listener kann deshalb nicht zuverlässig funktionieren.
+- Der SmdChannelMetadataLanguageBridge wird jetzt direkt von den drei MDBList-Seitenpfaden aufgerufen: normale Filmlisten, normale Serienlisten und gemischte Listen. Er übernimmt die ExternalIds der gerade gelieferten Kanalitems und wartet, bis Emby sie tatsächlich gespeichert hat.
+- Der Helfer wartet außerdem, bis Embys erster automatischer Metadatenlauf für das jeweilige Item weder in der Refresh-Warteschlange steht noch aktiv ist. So werden nicht zwei konkurrierende Metadatenläufe gestartet.
+- Danach setzt SMD BaseItem.PreferredMetadataLanguage auf Embys PreferredMetadataLanguage, ersatzweise UICulture, leert die bisherige Overview und ruft IProviderManager.RefreshFullItem direkt auf genau derselben Item-Instanz auf. Das ist notwendig, weil die Spracheigenschaft nicht dauerhaft in der Item-Datenbank gespeichert wird.
+- Der gezielte Refresh verwendet MetadataRefreshMode.FullRefresh, ImageRefreshMode.None und ReplaceAllMetadata=false. Dadurch laufen Embys Metadatenanbieter erneut mit der gesetzten Sprache; vorhandene Poster und nicht ersetzte SMD-ProviderIds bleiben erhalten.
+- Der Sprachmarker smd-mdblist-language-refresh-v2 wird erst nach abgeschlossenem Refresh unter Embys ProgramData pro Item und Sprache geschrieben. Ein anderer bevorzugter Sprachwert löst einen eigenen Refresh aus.
+- Normale MDBList-Film- und Serienlisten sowie gemischte Listen fordern nur noch Poster an. Die sprachuneindeutigen MDBList-Felder description und overview werden nicht mehr als Inhaltsangabe übernommen.
 - Nicht-MDBList-Filmquellen bleiben unverändert. Sonarr-Suchergebnisse behalten ihren separaten Serienpfad.
-- Channel-DataVersion **81**, Artwork-URL-Revision **610**, ImageEnhancer-Cachekennung **v20**, Gateway **0.9.0** und SMD Setup **0.4.1** bleiben unverändert.
-- `Test-SMD709.ps1` deckt die Sprachweitergabe, den einmaligen Bestand-Reset, poster-only-Abfragen, Versionierung und Installationslogik ab.
-- **Separater offener Punkt:** Der zuvor angesprochene fehlerhafte MDBList-Serienlistenfall ist ausdrücklich noch nicht behoben und bleibt als eigener Punkt für die nächste Korrektur vorgemerkt. Er wurde nicht mit der Sprachkorrektur vermischt.
-- **Abnahmegrenze:** GitHub-Quellcode und Regressionstest sind vorbereitet. Windows-.NET-Build, Paket-Erstellung, Installation sowie Emby-Laufzeittest müssen noch auf dem Zielrechner erfolgen. Vorhandene Release-Binärdateien bleiben bis dahin auf 7.0.0.5.
+- Channel-DataVersion 81, Artwork-URL-Revision 610, ImageEnhancer-Cachekennung v20, Gateway 0.9.0 und SMD Setup 0.4.1 bleiben unverändert.
+- Test-SMD709.ps1 prüft die direkte Refresh-Planung aus allen drei MDBList-Pfaden, die Warte-/Refreshlogik, Poster-only-Abfragen, Versionierung und Installationslogik.
+- Separater offener Punkt: Der zuvor angesprochene fehlerhafte MDBList-Serienlistenfall ist ausdrücklich noch nicht behoben und bleibt als eigener Punkt für die nächste Korrektur vorgemerkt. Er wurde nicht mit der Sprachkorrektur vermischt.
+- Abnahmegrenze: GitHub-Quellcode und Regressionstest sind vorbereitet. Windows-.NET-Build, Paket-Erstellung, Installation sowie Emby-Laufzeittest müssen noch auf dem Zielrechner erfolgen. Vorhandene Release-Binärdateien bleiben bis dahin auf 7.0.0.5.
 
 ## 7.0.0.8 – Sprachrichtige MDBList-Film-Inhaltsangaben über Emby (unzureichender Zwischenstand)
 
