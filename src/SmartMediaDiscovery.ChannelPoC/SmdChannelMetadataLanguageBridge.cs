@@ -100,7 +100,7 @@ namespace SmartMediaDiscovery.ChannelPoC
 
         private void OnTaskCompleted(object sender, TaskCompletionEventArgs e)
         {
-            var scheduledTask = e == null || e.Task == null ? null : e.Task.ScheduledTask as IConfigurableScheduledTask;
+            var scheduledTask = e == null || e.Task == null ? null : e.Task.ScheduledTask as IScheduledTask;
             if (scheduledTask == null ||
                 !string.Equals(scheduledTask.Key, "RefreshInternetChannels", StringComparison.Ordinal) ||
                 e.Result == null ||
@@ -313,7 +313,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                     if (!embyOverviewFound && !string.IsNullOrWhiteSpace(fallbackOverview))
                     {
                         item.Overview = fallbackOverview;
-                        _libraryManager.UpdateItem(item, parent, ItemUpdateType.MetadataEdit, CancellationToken.None);
+                        _libraryManager.UpdateItem(item, parent, ItemUpdateType.MetadataEdit, null);
                         fallbackRestored = true;
                     }
 
@@ -339,7 +339,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                         {
                             item.Overview = request.FallbackOverview;
                             var fallbackParent = _libraryManager.GetItemById(item.ParentId);
-                            _libraryManager.UpdateItem(item, fallbackParent, ItemUpdateType.MetadataEdit, CancellationToken.None);
+                            _libraryManager.UpdateItem(item, fallbackParent, ItemUpdateType.MetadataEdit, null);
                         }
                         catch (Exception restoreError)
                         {
