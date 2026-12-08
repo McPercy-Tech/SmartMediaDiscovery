@@ -217,7 +217,7 @@ namespace SmartMediaDiscovery.ChannelPoC
             if (list == null) throw new ArgumentNullException(nameof(list));
             if (string.IsNullOrWhiteSpace(list.Name)) GetListMetadata(list, apiKey, cancellationToken);
             offset = Math.Max(0, offset);
-            var cacheKey = list.CanonicalUrl + "|" + (apiKey ?? string.Empty) + "/show/poster-description-v2/" + offset.ToString(CultureInfo.InvariantCulture);
+            var cacheKey = list.CanonicalUrl + "|" + (apiKey ?? string.Empty) + "/show/poster-only-v1/" + offset.ToString(CultureInfo.InvariantCulture);
             CacheEntry cached;
             lock (CacheLock)
             {
@@ -231,7 +231,7 @@ namespace SmartMediaDiscovery.ChannelPoC
             var url = ApiBaseUrl + itemsPath + "?apikey=" + Uri.EscapeDataString(apiKey ?? string.Empty) +
                       "&limit=" + PageSize.ToString(CultureInfo.InvariantCulture) +
                       "&offset=" + offset.ToString(CultureInfo.InvariantCulture) +
-                      (list.IsOfficial ? "&mediatype=show" : string.Empty) + "&append_to_response=poster,description";
+                      (list.IsOfficial ? "&mediatype=show" : string.Empty) + "&append_to_response=poster";
             var request = (HttpWebRequest)WebRequest.Create(url);
             request.Method = "GET";
             request.Accept = "application/json";
@@ -272,7 +272,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                         shows.Add(new DiscoverySeries
                         {
                             Title = raw.Title.Trim(), Year = year > 0 ? (int?)year : null,
-                            Overview = string.IsNullOrWhiteSpace(raw.Description) ? raw.Overview : raw.Description, FirstAired = raw.FirstAirDate,
+                            Overview = null, FirstAired = raw.FirstAirDate,
                             ImageUrl = poster,
                             Ids = new DiscoverySeriesIds { Imdb = imdb, Tmdb = tmdb, Tvdb = tvdb },
                             SourceId = tvdb.HasValue && tvdb.Value > 0 ? "tvdb-" + tvdb.Value.ToString(CultureInfo.InvariantCulture) :
@@ -286,7 +286,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                 if (!int.TryParse(response.GetResponseHeader("X-Matched-Items"), out total) &&
                     !int.TryParse(response.GetResponseHeader("X-Total-Items"), out total))
                     total = Math.Max(offset + shows.Count, list.ItemCount);
-                var result = new DiscoverySeriesResponse { Results = shows, TotalResults = total, PosterExtractionDiagnostic = posterDiagnostic + " | Serienbeschreibungen=" + shows.Count(x => !string.IsNullOrWhiteSpace(x.Overview)).ToString(CultureInfo.InvariantCulture) };
+                var result = new DiscoverySeriesResponse { Results = shows, TotalResults = total, PosterExtractionDiagnostic = posterDiagnostic + " | Serien-Overview=bewusst_ignoriert" };
                 lock (CacheLock) PageCache[cacheKey] = new CacheEntry { Response = result, ExpiresUtc = DateTime.UtcNow.Add(CacheDuration) };
                 return result;
             }
