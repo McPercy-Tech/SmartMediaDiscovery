@@ -1,4 +1,4 @@
-﻿# Smart Media Discovery 7.0.0.5
+﻿# Smart Media Discovery 7.0.0.10
 ## Installations- und Bedienungsanleitung – SMD Setup 0.4.1
 
 ## 1. Was gehört zum Release?
@@ -6,7 +6,7 @@
 Nach den beiden Build-Skripten sieht die Entwicklungs-/Projektstruktur so aus:
 
 ```text
-SmartMediaDiscovery_7.0.0.5\
+SmartMediaDiscovery_7.0.0.10\
   SMD-Setup.exe                 ← direkt im Hauptverzeichnis
   Release\
     SMD-Package.zip             ← fertiges Installationspaket
