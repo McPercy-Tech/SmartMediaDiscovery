@@ -12,7 +12,7 @@ namespace SMD.Setup;
 
 internal sealed class InstallerEngine
 {
-    private const string ProductVersion = "7.0.0.10";
+    private const string ProductVersion = "7.0.0.11";
     private const string PluginFileName = "SmartMediaDiscovery.ChannelPoC.dll";
     private const string ManagedSkiaFileName = "SkiaSharp.dll";
     private const string NativeSkiaFileName = "libSkiaSharp.dll";
