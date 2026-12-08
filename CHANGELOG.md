@@ -2,6 +2,8 @@
 
 ## 7.0.0.9 – Deutsche MDBList-Metadaten für Filme und Serien
 
+- `DateLastRefreshed` wird mit `default(DateTimeOffset)` statt über eine implizite `DateTime`-Konvertierung zurückgesetzt. Dadurch entfällt der Laufzeitabsturz am minimalen Datum unter positiven lokalen UTC-Offsets, der den gezielten Sprachrefresh bisher vor dem Metadatenabruf abbrach.
+
 - Wiederherstellung der bewährten MDBList-Beschreibungen: Film-, Serien- und gemischte Listen fordern erneut `poster,description` an. Das Feld `description` wird bevorzugt, `overview` bleibt Rückfallwert.
 - Die MDBList-Overview bleibt auf der Emby-Kachel als sofort sichtbarer Fallback erhalten. Sie wird nicht mehr vorsorglich entfernt, bevor ein deutscher Emby-Metadatenanbieter tatsächlich eine neue Beschreibung geliefert hat.
 - Der SmdChannelMetadataLanguageBridge setzt `BaseItem.PreferredMetadataLanguage` auf Embys `PreferredMetadataLanguage`, ersatzweise `UICulture`, und ruft `IProviderManager.RefreshFullItem` direkt auf derselben gespeicherten Item-Instanz auf.
