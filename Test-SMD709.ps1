@@ -12,16 +12,16 @@ function Read-Source([string]$RelativePath) {
 function Check([string]$Name, [bool]$Ok, [string]$Detail) {
     if ($Ok) {
         $script:Passed++
-        Write-Host ("OK      {0} – {1}" -f $Name, $Detail) -ForegroundColor Green
+        Write-Host ("OK      {0} - {1}" -f $Name, $Detail) -ForegroundColor Green
     }
     else {
         $script:Failed++
-        Write-Host ("FEHLER  {0} – {1}" -f $Name, $Detail) -ForegroundColor Red
+        Write-Host ("FEHLER  {0} - {1}" -f $Name, $Detail) -ForegroundColor Red
     }
 }
 
-Write-Host 'Smart Media Discovery 7.0.0.9 – MDBList-Sprachkorrektur für Filme und Serien' -ForegroundColor Cyan
-Write-Host 'Read-only: Es werden keine Emby-Einstellungen, Ports oder Dateien geändert.' -ForegroundColor Gray
+Write-Host 'Smart Media Discovery 7.0.0.9 - MDBList-Sprachkorrektur fuer Filme und Serien' -ForegroundColor Cyan
+Write-Host 'Read-only: Es werden keine Emby-Einstellungen, Ports oder Dateien geaendert.' -ForegroundColor Gray
 
 try {
     $packageVersion = (Read-Source 'PACKAGE-VERSION.txt').Trim()
@@ -56,21 +56,21 @@ try {
         $bridge.Contains('configuration.UICulture') -and
         $bridge.Contains('item.PreferredMetadataLanguage = language;') -and
         $bridge.Contains('RefreshFullItem(item, refreshOptions, CancellationToken.None)')
-    ) 'Server-PreferredMetadataLanguage, mit UICulture als Rückfall, wird beim direkten Emby-Refresh verwendet'
+    ) 'Server-PreferredMetadataLanguage, mit UICulture als Rueckfall, wird beim direkten Emby-Refresh verwendet'
 
-    Check 'Der Sprachrefresh hängt nicht an Bibliotheksereignissen' (
+    Check 'Der Sprachrefresh haengt nicht an Bibliotheksereignissen' (
         -not $bridge.Contains('ItemAdding +=') -and
         -not $bridge.Contains('ItemUpdated +=') -and
         $bridge.Contains('public void Schedule(IEnumerable<ChannelItemInfo> channelItems)') -and
         $bridge.Contains('candidate.ChannelId != Guid.Empty') -and
         $bridge.Contains('candidate.ExternalId, request.ExternalId')
-    ) 'SMD plant den Refresh selbst und findet die persistierten Channel-Items über ihre ExternalId'
+    ) 'SMD plant den Refresh selbst und findet die persistierten Channel-Items ueber ihre ExternalId'
 
     Check 'Der Refresh wartet auf Embys ersten Kanal-Metadatenlauf' (
         $bridge.Contains('GetRefreshQueue().ContainsKey(item.Id)') -and
         $bridge.Contains('GetRefreshProgress(item.Id).HasValue') -and
         $bridge.Contains('WaitForEmbyRefreshIdleAsync(item)')
-    ) 'Der gezielte Sprachrefresh läuft erst nach Abschluss der bereits eingereihten Emby-Aktualisierung'
+    ) 'Der gezielte Sprachrefresh laeuft erst nach Abschluss der bereits eingereihten Emby-Aktualisierung'
 
     Check 'Der gezielte Refresh erzwingt Metadaten, aber keine Bildaktualisierung' (
         $bridge.Contains('MetadataRefreshMode = MetadataRefreshMode.FullRefresh') -and
@@ -97,16 +97,16 @@ try {
         $movieClient.Contains('&append_to_response=poster') -and
         -not $movieClient.Contains('&append_to_response=poster,description') -and
         $movieClient.Contains('Overview = null,')
-    ) 'MDBList-Filmbeschreibungen werden nicht als sprachuneindeutiger Text übernommen'
+    ) 'MDBList-Filmbeschreibungen werden nicht als sprachuneindeutiger Text uebernommen'
 
     Check 'Normale Serien-MDBList fordert nur Poster an' (
         $seriesClient.Contains('/show/poster-only-v1/') -and
         $seriesClient.Contains('&append_to_response=poster') -and
         -not $seriesClient.Contains('&append_to_response=poster,description') -and
         $seriesClient.Contains('Overview = null,')
-    ) 'Auch Serienbeschreibungen aus MDBList werden nicht ungeprüft übernommen'
+    ) 'Auch Serienbeschreibungen aus MDBList werden nicht ungeprueft uebernommen'
 
-    Check 'Gemischte MDBList fordert nur Poster für beide Medientypen an' (
+    Check 'Gemischte MDBList fordert nur Poster fuer beide Medientypen an' (
         $mixedClient.Contains('/unified-array/poster-only-v2/') -and
         $mixedClient.Contains('&unified=true&append_to_response=poster') -and
         -not $mixedClient.Contains('&unified=true&append_to_response=poster,description') -and
@@ -118,9 +118,9 @@ try {
         $channel.Contains('Overview = isMDBListSource || string.IsNullOrWhiteSpace(movie.Overview) ? null : movie.Overview,') -and
         $channel.Contains('Overview = isMDBListSeriesItem || string.IsNullOrWhiteSpace(series.Overview) ? null : series.Overview,') -and
         $channel.Contains('if (hasMDBListFolderKey) providerIds["SmdMDBList"] = "1";')
-    ) 'Die Änderung beschränkt sich auf MDBList; Sonarr-Suchergebnisse und andere Filmquellen bleiben bestehen'
+    ) 'Die Aenderung beschraenkt sich auf MDBList; Sonarr-Suchergebnisse und andere Filmquellen bleiben bestehen'
 
-    Check 'Channel- und Artwork-Kennungen bleiben unverändert' (
+    Check 'Channel- und Artwork-Kennungen bleiben unveraendert' (
         $version.Contains('Channel-DataVersion 81') -and
         $version.Contains('Artwork-URL-Revision 610') -and
         $version.Contains('ImageEnhancer-Cachekennung v20') -and
@@ -133,16 +133,16 @@ try {
         $installer.Contains('Copy-Item -LiteralPath $StagedNative -Destination $NativeTarget -Force -ErrorAction Stop') -and
         $installer.Contains('Copy-Item -LiteralPath $Backup -Destination $Target -Force -ErrorAction Stop') -and
         -not $installer.Contains('[System.IO.File]::Replace(')
-    ) 'Bestehender Copy-Item-Installations- und Rollbackweg bleibt unverändert'
+    ) 'Bestehender Copy-Item-Installations- und Rollbackweg bleibt unveraendert'
 
     Check 'Changelog dokumentiert 7.0.0.9 und den offenen Serienlistenfehler' (
-        $changelog.Contains('## 7.0.0.9 – Deutsche MDBList-Metadaten für Filme und Serien') -and
+        $changelog.Contains('## 7.0.0.9') -and $changelog.Contains('MDBList-Metadaten') -and
         $changelog.Contains('Test-SMD709.ps1') -and
         $changelog.Contains('fehlerhafte MDBList-Serienlistenfall')
     ) 'Sprachkorrektur und separater offener Serienlistenpunkt sind dokumentiert'
 }
 catch {
-    Check 'Prüfung ausführbar' $false $_.Exception.Message
+    Check 'Pruefung ausfuehrbar' $false $_.Exception.Message
 }
 
 Write-Host ("Ergebnis: {0} bestanden | {1} fehlgeschlagen" -f $Passed, $Failed)
@@ -151,5 +151,5 @@ if ($Failed -eq 0) {
     Write-Host 'Dies ist kein .NET-Build und ersetzt keinen Windows-/Emby-/Client-Laufzeittest.' -ForegroundColor Yellow
     exit 0
 }
-Write-Host 'Die Quelltextprüfung hat Fehler gefunden. Nicht installieren, bevor diese behoben sind.' -ForegroundColor Red
+Write-Host 'Die Quelltextpruefung hat Fehler gefunden. Nicht installieren, bevor diese behoben sind.' -ForegroundColor Red
 exit 1
