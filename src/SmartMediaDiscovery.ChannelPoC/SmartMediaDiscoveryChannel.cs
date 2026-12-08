@@ -1144,18 +1144,11 @@ namespace SmartMediaDiscovery.ChannelPoC
                     storedItems.Where(x => string.Equals(x.GetType().Name, "Series", StringComparison.Ordinal))
                         .Select(x => x.ExternalId), StringComparer.OrdinalIgnoreCase);
 
-                var moviePresence = storedMovieIds.Count > 0
-                    ? new MoviePresenceService(_libraryManager, _logger).CreateSnapshot(configuration, CancellationToken.None)
-                    : null;
-                var seriesPresence = storedSeriesIds.Count > 0
-                    ? new SeriesPresenceService(_libraryManager, _logger).CreateSnapshot(configuration, CancellationToken.None)
-                    : null;
-
                 var scheduled = 0;
 
                 foreach (var list in MDBListClient.ParseConfiguredLists(configuration.MDBListUrls))
                 {
-                    if (string.IsNullOrWhiteSpace(list.Name))
+                    if (string.IsNullOrWhiteSpace(list.Name) || list.ItemCount <= 0)
                     {
                         try { MDBListClient.GetListMetadata(list, apiKey, CancellationToken.None); }
                         catch (Exception ex) { _logger.Warn("SMD-METADATA-LANGUAGE: MDBList-Listenname konnte fuer Fallback-Zuordnung nicht geladen werden | Slug={0} | Fehler={1}", list.Slug, ex.Message); }
@@ -1293,7 +1286,7 @@ namespace SmartMediaDiscovery.ChannelPoC
 
                 foreach (var list in MDBListMixedClient.ParseConfiguredLists(configuration.MDBListMixedUrls))
                 {
-                    if (string.IsNullOrWhiteSpace(list.Name))
+                    if (string.IsNullOrWhiteSpace(list.Name) || list.ItemCount <= 0)
                     {
                         try { MDBListMixedClient.GetListMetadata(list, apiKey, CancellationToken.None); }
                         catch (Exception ex) { _logger.Warn("SMD-METADATA-LANGUAGE: MDBList-Mixed-Listenname konnte fuer Fallback-Zuordnung nicht geladen werden | Slug={0} | Fehler={1}", list.Slug, ex.Message); }
