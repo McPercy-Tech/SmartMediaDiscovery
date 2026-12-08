@@ -109,6 +109,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                 // ChannelManager queues after this ItemUpdated event runs all providers again.
                 item.Overview = null;
                 item.DateLastRefreshed = default(DateTime);
+                item.UpdateToRepository(ItemUpdateType.MetadataEdit, CancellationToken.None);
 
                 Directory.CreateDirectory(Path.GetDirectoryName(markerPath));
                 File.WriteAllText(markerPath, language);
