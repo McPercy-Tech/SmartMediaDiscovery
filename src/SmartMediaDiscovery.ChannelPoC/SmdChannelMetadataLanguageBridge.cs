@@ -118,6 +118,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                 try
                 {
                     await _refreshStoredFallbacks().ConfigureAwait(false);
+                    return;
                 }
                 catch (Exception ex)
                 {
