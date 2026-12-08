@@ -1,6 +1,6 @@
-﻿7.0.0.9
-Plugin Assembly 7.0.0.9
-Paketstand 7.0.0.9
+﻿7.0.0.10
+Plugin Assembly 7.0.0.10
+Paketstand 7.0.0.10
 Channel-DataVersion 81
 Artwork-URL-Revision 610
 Metadatenmarker v48 (übrige Filmquellen); MDBList-Metadatenmarker v2; MDBList-Sprachmarker v3
