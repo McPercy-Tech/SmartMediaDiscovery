@@ -51,7 +51,7 @@ try {
 
     Check 'Emby-Server-Metadatensprache wird für MDBList-Kanaleinträge übernommen' (
         $bridge.Contains('IServerConfigurationManager') -and
-        $bridge.Contains('Configuration.PreferredMetadataLanguage') -and
+        $bridge.Contains('configuration.PreferredMetadataLanguage') -and
         $bridge.Contains('configuration.UICulture') -and
         $bridge.Contains('item.PreferredMetadataLanguage = language;') -and
         $bridge.Contains('_libraryManager.ItemAdding += OnItemAdding;') -and
@@ -115,7 +115,7 @@ try {
     Check 'Changelog dokumentiert 7.0.0.9 und den offenen Serienlistenfehler' (
         $changelog.Contains('## 7.0.0.9 – Deutsche MDBList-Metadaten für Filme und Serien') -and
         $changelog.Contains('Test-SMD709.ps1') -and
-        $changelog.Contains('Serienlistenfehler') 
+        $changelog.Contains('fehlerhafte MDBList-Serienlistenfall') 
     ) 'Sprachkorrektur und separater offener Serienlistenpunkt sind dokumentiert'
 }
 catch {
