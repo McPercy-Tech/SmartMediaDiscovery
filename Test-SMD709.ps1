@@ -60,7 +60,7 @@ try {
         $bridge.Contains('TaskCompleted += OnTaskCompleted') -and
         $bridge.Contains('RefreshInternetChannels') -and
         $bridge.Contains('TaskCompletionStatus.Completed') -and
-        $bridge.Contains('ProcessStoredMDBListItemsAsync')
+        $bridge.Contains('_refreshStoredFallbacks()') -and $bridge.Contains('ProcessStoredMDBListItemsAsync')
     ) 'Server-PreferredMetadataLanguage, mit UICulture als Rueckfall, wird beim direkten Emby-Refresh verwendet'
 
     Check 'Der Sprachrefresh haengt nicht an Bibliotheksereignissen' (
@@ -68,10 +68,23 @@ try {
         -not $bridge.Contains('ItemUpdated +=') -and
         $bridge.Contains('using MediaBrowser.Controller.Channels;') -and
         $bridge.Contains('public void Schedule(IEnumerable<ChannelItemInfo> channelItems)') -and
-        $bridge.Contains('candidate.ProviderIds.ContainsKey("SmdMDBList")') -and
+        $bridge.Contains('IsMDBListItem(candidate)') -and
         $bridge.Contains('candidate.ExternalId, request.ExternalId') -and
-        $bridge.Contains('persistedItem.ProviderIds.ContainsKey("SmdMDBList")')
+        $bridge.Contains('IsMDBListItem(persistedItem)') -and
+        $bridge.Contains('SmdDiscovery') -and
+        $bridge.Contains('SmdSeriesDiscovery')
     ) 'SMD plant den Refresh selbst und findet die persistierten Channel-Items ueber ihre ExternalId'
+
+    Check 'Channelrefresh laedt Fallbacktexte fuer bereits gespeicherte Eintraege nach' (
+        $channel.Contains('RefreshStoredMDBListFallbacksAsync') -and
+        $channel.Contains('IsStoredMDBListItem') -and
+        $channel.Contains('MDBListClient.GetMovies(list, apiKey, offset') -and
+        $channel.Contains('MDBListSeriesClient.GetShows(list, apiKey, offset') -and
+        $channel.Contains('MDBListMixedClient.GetItems(list, apiKey, offset') -and
+        $channel.Contains('_metadataLanguageBridge.Schedule(matches)') -and
+        $channel.Contains('GetMDBListMovieItemKey') -and
+        $channel.Contains('GetMDBListSeriesExternalId')
+    ) 'Der Emby-Task Refresh Channels laedt die Fallbackbeschreibungen fuer bekannte Film- und Serieneintraege direkt erneut von MDBList'
 
     Check 'Der Refresh wartet auf Embys ersten Kanal-Metadatenlauf' (
         $bridge.Contains('var internalId = item.InternalId;') -and
@@ -101,6 +114,14 @@ try {
     Check 'Alle drei MDBList-Pfade planen den Sprachrefresh' (
         ([regex]::Matches($channel, '_metadataLanguageBridge\.Schedule\(items\);')).Count -eq 3
     ) 'Normale Filmlisten, normale Serienlisten und gemischte Listen sind abgedeckt'
+
+    Check 'Alte 7.0.0.5-MDBList-Items bleiben erkennbar' (
+        $bridge.Contains('ExternalId.StartsWith("mdblist"') -and
+        $bridge.Contains('ExternalId.StartsWith("smd-series-v2-"') -and
+        $bridge.Contains('!item.ExternalId.StartsWith("smd-series-v2-sonarr-search-"') -and
+        $channel.Contains('item.ProviderIds.TryGetValue("SmdDiscovery"') -and
+        $channel.Contains('item.ProviderIds.TryGetValue("SmdSeriesDiscovery"')
+    ) 'Bereits gespeicherte Eintraege aus dem bisherigen 7.0.0.5-Paket werden weiterhin erkannt'
 
     Check 'Normale Film-MDBList liefert Beschreibung als Fallback' (
         $movieClient.Contains('/movie/poster-description-v4/') -and
