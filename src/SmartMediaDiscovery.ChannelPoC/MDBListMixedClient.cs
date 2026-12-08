@@ -189,7 +189,7 @@ namespace SmartMediaDiscovery.ChannelPoC
             if (list == null) throw new ArgumentNullException(nameof(list));
             if (string.IsNullOrWhiteSpace(list.Name)) GetListMetadata(list, apiKey, cancellationToken);
             offset = Math.Max(0, offset);
-            var cacheKey = (list.CanonicalUrl ?? (list.Username + "/" + list.Slug)) + "|" + (apiKey ?? string.Empty) + "/unified-array/poster-description-series-v1/" + offset.ToString(CultureInfo.InvariantCulture);
+            var cacheKey = (list.CanonicalUrl ?? (list.Username + "/" + list.Slug)) + "|" + (apiKey ?? string.Empty) + "/unified-array/poster-only-v2/" + offset.ToString(CultureInfo.InvariantCulture);
             CacheEntry cached;
             lock (CacheLock)
             {
@@ -204,7 +204,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                 "?apikey=" + Uri.EscapeDataString(apiKey ?? string.Empty) +
                 "&limit=" + PageSize.ToString(CultureInfo.InvariantCulture) +
                 "&offset=" + offset.ToString(CultureInfo.InvariantCulture) +
-                "&unified=true&append_to_response=poster,description" +
+                "&unified=true&append_to_response=poster" +
                 (list.IsOfficial ? "&mediatype=" + Uri.EscapeDataString(list.OfficialMediaType ?? "movie") : string.Empty);
 
             var request = (HttpWebRequest)WebRequest.Create(url);
@@ -286,7 +286,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                 {
                     Results = entries,
                     TotalResults = total,
-                    PosterExtractionDiagnostic = "Antwortformat=" + responseFormat + " | Film-Overview=bewusst_ignoriert | Serienbeschreibungen=" + entries.Count(x => x.Series != null && !string.IsNullOrWhiteSpace(x.Series.Overview)).ToString(CultureInfo.InvariantCulture) + " | " + posterDiagnostic
+                    PosterExtractionDiagnostic = "Antwortformat=" + responseFormat + " | Film-Overview=bewusst_ignoriert | Serien-Overview=bewusst_ignoriert | " + posterDiagnostic
                 };
                 lock (CacheLock)
                     PageCache[cacheKey] = new CacheEntry { Response = result, ExpiresUtc = DateTime.UtcNow.Add(CacheDuration) };
@@ -341,7 +341,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                 {
                     Title = raw.Title.Trim(),
                     Year = year > 0 ? (int?)year : null,
-                    Overview = string.IsNullOrWhiteSpace(raw.Description) ? raw.Overview : raw.Description,
+                    Overview = null,
                     FirstAired = string.IsNullOrWhiteSpace(raw.FirstAirDate) ? raw.ReleaseDate : raw.FirstAirDate,
                     ImageUrl = poster,
                     Ids = new DiscoverySeriesIds { Imdb = imdb, Tmdb = tmdb, Tvdb = tvdb },
