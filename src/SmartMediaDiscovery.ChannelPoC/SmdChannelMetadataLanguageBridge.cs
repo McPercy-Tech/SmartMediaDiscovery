@@ -15,6 +15,7 @@ using MediaBrowser.Model.Channels;
 using MediaBrowser.Model.Entities;
 using MediaBrowser.Model.IO;
 using MediaBrowser.Model.Logging;
+using MediaBrowser.Model.Tasks;
 
 namespace SmartMediaDiscovery.ChannelPoC
 {
@@ -26,7 +27,7 @@ namespace SmartMediaDiscovery.ChannelPoC
     /// </summary>
     internal sealed class SmdChannelMetadataLanguageBridge
     {
-        private const string MarkerFolderName = "smd-mdblist-language-refresh-v2";
+        private const string MarkerFolderName = "smd-mdblist-language-refresh-v3";
         private static readonly string[] DiscoveryItemTypes = { "Movie", "Series" };
 
         private readonly ILibraryManager _libraryManager;
@@ -34,6 +35,7 @@ namespace SmartMediaDiscovery.ChannelPoC
         private readonly IServerConfigurationManager _serverConfigurationManager;
         private readonly IApplicationPaths _applicationPaths;
         private readonly IFileSystem _fileSystem;
+        private readonly ITaskManager _taskManager;
         private readonly ILogger _logger;
         private readonly ConcurrentDictionary<string, byte> _inFlight =
             new ConcurrentDictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
@@ -45,6 +47,7 @@ namespace SmartMediaDiscovery.ChannelPoC
             IServerConfigurationManager serverConfigurationManager,
             IApplicationPaths applicationPaths,
             IFileSystem fileSystem,
+            ITaskManager taskManager,
             ILogger logger)
         {
             _libraryManager = libraryManager ?? throw new ArgumentNullException(nameof(libraryManager));
@@ -52,7 +55,9 @@ namespace SmartMediaDiscovery.ChannelPoC
             _serverConfigurationManager = serverConfigurationManager ?? throw new ArgumentNullException(nameof(serverConfigurationManager));
             _applicationPaths = applicationPaths ?? throw new ArgumentNullException(nameof(applicationPaths));
             _fileSystem = fileSystem ?? throw new ArgumentNullException(nameof(fileSystem));
+            _taskManager = taskManager ?? throw new ArgumentNullException(nameof(taskManager));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            _taskManager.TaskCompleted += OnTaskCompleted;
         }
 
         public void Schedule(IEnumerable<ChannelItemInfo> channelItems)
@@ -78,7 +83,8 @@ namespace SmartMediaDiscovery.ChannelPoC
                         Key = key,
                         ExternalId = info.Id,
                         ItemType = itemType,
-                        Title = info.Name ?? info.Id
+                        Title = info.Name ?? info.Id,
+                        FallbackOverview = info.Overview
                     });
                 }
             }
@@ -87,6 +93,63 @@ namespace SmartMediaDiscovery.ChannelPoC
 
             _logger.Info("SMD-METADATA-LANGUAGE: MDBList-Metadatenrefresh eingeplant | Einträge={0}", requests.Count);
             Task.Run(() => ProcessBatchAsync(requests));
+        }
+
+        private void OnTaskCompleted(object sender, TaskCompletionEventArgs e)
+        {
+            var scheduledTask = e == null || e.Task == null ? null : e.Task.ScheduledTask;
+            if (scheduledTask == null ||
+                !string.Equals(scheduledTask.Key, "RefreshInternetChannels", StringComparison.Ordinal))
+                return;
+
+            _logger.Info("SMD-METADATA-LANGUAGE: Emby-Channelrefresh abgeschlossen; gespeicherte MDBList-Eintraege werden lokalisiert.");
+            Task.Run(ProcessStoredMDBListItemsAsync);
+        }
+
+        private async Task ProcessStoredMDBListItemsAsync()
+        {
+            try
+            {
+                var requests = new List<PendingItem>();
+                foreach (var item in GetDiscoveryItems())
+                {
+                    if (item == null || item.ProviderIds == null ||
+                        !item.ProviderIds.ContainsKey("SmdMDBList") ||
+                        string.IsNullOrWhiteSpace(item.ExternalId))
+                        continue;
+
+                    var itemType = item.GetType().Name;
+                    if (!string.Equals(itemType, "Movie", StringComparison.Ordinal) &&
+                        !string.Equals(itemType, "Series", StringComparison.Ordinal))
+                        continue;
+
+                    var key = itemType + "|" + item.ExternalId;
+                    if (_inFlight.TryAdd(key, 0))
+                    {
+                        requests.Add(new PendingItem
+                        {
+                            Key = key,
+                            ExternalId = item.ExternalId,
+                            ItemType = itemType,
+                            Title = item.Name ?? item.ExternalId,
+                            FallbackOverview = item.Overview
+                        });
+                    }
+                }
+
+                if (requests.Count == 0)
+                {
+                    _logger.Info("SMD-METADATA-LANGUAGE: Channelrefresh: Keine gespeicherten MDBList-Film-/Serieneintraege gefunden.");
+                    return;
+                }
+
+                _logger.Info("SMD-METADATA-LANGUAGE: Channelrefresh: Sprachrefresh fuer vorhandene MDBList-Eintraege eingeplant | Eintraege={0}", requests.Count);
+                await ProcessBatchAsync(requests).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _logger.ErrorException("SMD-METADATA-LANGUAGE: Fehler beim Einsammeln gespeicherter MDBList-Eintraege nach Channelrefresh", ex);
+            }
         }
 
         private async Task ProcessBatchAsync(IList<PendingItem> requests)
@@ -200,11 +263,13 @@ namespace SmartMediaDiscovery.ChannelPoC
                         continue;
                     }
                     item = persistedItem;
+                    var fallbackOverview = !string.IsNullOrWhiteSpace(item.Overview)
+                        ? item.Overview
+                        : request.FallbackOverview;
                     item.PreferredMetadataLanguage = language;
                     item.Overview = null;
                     item.DateLastRefreshed = default(DateTime);
                     var parent = _libraryManager.GetItemById(item.ParentId);
-                    _libraryManager.UpdateItem(item, parent, ItemUpdateType.MetadataEdit);
 
                     var refreshOptions = new MetadataRefreshOptions(_fileSystem)
                     {
@@ -224,16 +289,44 @@ namespace SmartMediaDiscovery.ChannelPoC
 
                     await _providerManager.RefreshFullItem(item, refreshOptions, CancellationToken.None).ConfigureAwait(false);
 
-                    Directory.CreateDirectory(Path.GetDirectoryName(markerPath));
-                    File.WriteAllText(markerPath, language);
+                    var embyOverviewFound = !string.IsNullOrWhiteSpace(item.Overview);
+                    var fallbackRestored = false;
+                    if (!embyOverviewFound && !string.IsNullOrWhiteSpace(fallbackOverview))
+                    {
+                        item.Overview = fallbackOverview;
+                        _libraryManager.UpdateItem(item, parent, ItemUpdateType.MetadataEdit);
+                        fallbackRestored = true;
+                    }
 
-                    _logger.Info("SMD-METADATA-LANGUAGE: Emby-Metadatenrefresh abgeschlossen | Titel={0} | Typ={1} | Sprache={2} | Overview={3} | OverviewZeichen={4}",
+                    if (embyOverviewFound)
+                    {
+                        Directory.CreateDirectory(Path.GetDirectoryName(markerPath));
+                        File.WriteAllText(markerPath, language);
+                    }
+
+                    _logger.Info("SMD-METADATA-LANGUAGE: Emby-Metadatenrefresh abgeschlossen | Titel={0} | Typ={1} | Sprache={2} | Overview={3} | Quelle={4} | FallbackWiederhergestellt={5} | Zeichen={6}",
                         item.Name ?? request.Title, request.ItemType, language,
                         string.IsNullOrWhiteSpace(item.Overview) ? "fehlt" : "vorhanden",
+                        embyOverviewFound ? "Emby" : (fallbackRestored ? "MDBList" : "keine"),
+                        fallbackRestored,
                         item.Overview == null ? 0 : item.Overview.Length);
                 }
                 catch (Exception ex)
                 {
+                    if (item != null && string.IsNullOrWhiteSpace(item.Overview) &&
+                        !string.IsNullOrWhiteSpace(request.FallbackOverview))
+                    {
+                        try
+                        {
+                            item.Overview = request.FallbackOverview;
+                            var fallbackParent = _libraryManager.GetItemById(item.ParentId);
+                            _libraryManager.UpdateItem(item, fallbackParent, ItemUpdateType.MetadataEdit);
+                        }
+                        catch (Exception restoreError)
+                        {
+                            _logger.ErrorException("SMD-METADATA-LANGUAGE: MDBList-Fallback konnte nach Refreshfehler nicht wiederhergestellt werden | Titel=" + (item.Name ?? request.Title), restoreError);
+                        }
+                    }
                     _logger.ErrorException("SMD-METADATA-LANGUAGE: Gezielt lokalisierter Metadatenrefresh fehlgeschlagen | Titel=" + (item.Name ?? request.Title), ex);
                 }
             }
@@ -303,6 +396,7 @@ namespace SmartMediaDiscovery.ChannelPoC
             public string ExternalId { get; set; }
             public string ItemType { get; set; }
             public string Title { get; set; }
+            public string FallbackOverview { get; set; }
         }
     }
 }
