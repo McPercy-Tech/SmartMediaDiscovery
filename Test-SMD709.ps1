@@ -69,7 +69,7 @@ try {
     ) 'SMD plant den Refresh selbst und findet die persistierten Channel-Items ueber ihre ExternalId'
 
     Check 'Der Refresh wartet auf Embys ersten Kanal-Metadatenlauf' (
-        $bridge.Contains('_libraryManager.GetInternalId(item.Id)') -and
+        $bridge.Contains('var internalId = item.InternalId;') -and
         $bridge.Contains('GetRefreshQueue().Any(x => x.Item1 == internalId)') -and
         $bridge.Contains('GetRefreshProgress(internalId).HasValue') -and
         $bridge.Contains('WaitForEmbyRefreshIdleAsync(item)')
