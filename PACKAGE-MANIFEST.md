@@ -27,14 +27,16 @@
 
 ## 7.0.0.9 – Deutsche MDBList-Metadaten für Filme und Serien
 
-- Aktueller Quellstand auf `main`: 7.0.0.9; noch nicht als Binärpaket veröffentlicht.
-- Neuer `SmdChannelMetadataLanguageBridge` überträgt Embys `PreferredMetadataLanguage` bzw. `UICulture` vor dem Metadatenlauf auf MDBList-Kanaleinträge.
-- Bestehende MDBList-Filme und -Serien werden pro Item/Sprache einmalig zurückgesetzt (`Overview = null`, `DateLastRefreshed = default)); der normale Emby-Metadatenrefresh wird dadurch erneut ausgelöst.
-- Normale Serien- und gemischte MDBList-Listen fordern nur Poster an; keine fremdsprachigen MDBList-Film- oder Serienbeschreibungen werden übernommen.
-- Neue Provider-Kennung `SmdMDBList`; bestehende IDs bleiben stabil.
+- Aktueller Quellstand auf main: 7.0.0.9; noch nicht als Binärpaket veröffentlicht.
+- Der SmdChannelMetadataLanguageBridge wird nach Aufbau der MDBList-Seiten aus allen drei betroffenen Pfaden direkt aufgerufen. Er wartet auf die persistierten Channel-Items über ihre ExternalIds.
+- Der Helper verlässt sich nicht auf ItemAdded/ItemUpdated, da Emby diese Ereignisse für SourceType.Channel überspringt.
+- Er wartet, bis Embys erster Channel-Metadatenrefresh beendet ist, setzt dann PreferredMetadataLanguage auf der Item-Instanz und ruft IProviderManager.RefreshFullItem direkt auf demselben Objekt auf.
+- Optionen: Full metadata refresh, kein Bildrefresh und ReplaceAllMetadata=false; dadurch bleiben Poster und nicht ersetzte SMD-ProviderIds erhalten.
+- Marker smd-mdblist-language-refresh-v2 wird pro Item und Sprache erst nach abgeschlossenem Refresh geschrieben.
+- Normale MDBList-Filmlisten, Serienlisten und gemischte Listen fordern nur Poster an. MDBList-Beschreibungen werden nicht als Overview übernommen.
 - Channel-DataVersion 81, Artwork-Revision 610, ImageEnhancer v20, Gateway 0.9.0 und Setup 0.4.1 bleiben unverändert.
 - Separater bekannter Serienlistenfehler bleibt offen und ist nicht Bestandteil dieser Sprachkorrektur.
-- `Test-SMD709.ps1` deckt die Sprachweitergabe und die veränderten MDBList-Pfade ab.
+- Test-SMD709.ps1 deckt die Refreshplanung, Wait-/Refreshlogik und poster-only-MDBList-Pfade ab.
 - Die vorhandenen Binärartefakte bleiben auf 7.0.0.5, bis ein neuer Windows-Build und Emby-Laufzeittest erfolgreich geprüft wurden.
 
 ## 7.0.0.8 – Sprachrichtige MDBList-Film-Inhaltsangaben über Emby (unzureichender Zwischenstand)
