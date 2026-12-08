@@ -36,6 +36,7 @@ namespace SmartMediaDiscovery.ChannelPoC
         private readonly IApplicationPaths _applicationPaths;
         private readonly IFileSystem _fileSystem;
         private readonly ITaskManager _taskManager;
+        private readonly Func<Task> _refreshStoredFallbacks;
         private readonly ILogger _logger;
         private readonly ConcurrentDictionary<string, byte> _inFlight =
             new ConcurrentDictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
@@ -48,6 +49,7 @@ namespace SmartMediaDiscovery.ChannelPoC
             IApplicationPaths applicationPaths,
             IFileSystem fileSystem,
             ITaskManager taskManager,
+            Func<Task> refreshStoredFallbacks,
             ILogger logger)
         {
             _libraryManager = libraryManager ?? throw new ArgumentNullException(nameof(libraryManager));
@@ -56,6 +58,7 @@ namespace SmartMediaDiscovery.ChannelPoC
             _applicationPaths = applicationPaths ?? throw new ArgumentNullException(nameof(applicationPaths));
             _fileSystem = fileSystem ?? throw new ArgumentNullException(nameof(fileSystem));
             _taskManager = taskManager ?? throw new ArgumentNullException(nameof(taskManager));
+            _refreshStoredFallbacks = refreshStoredFallbacks;
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
             _taskManager.TaskCompleted += OnTaskCompleted;
         }
@@ -104,8 +107,25 @@ namespace SmartMediaDiscovery.ChannelPoC
                 e.Result.Status != TaskCompletionStatus.Completed)
                 return;
 
-            _logger.Info("SMD-METADATA-LANGUAGE: Emby-Channelrefresh abgeschlossen; gespeicherte MDBList-Eintraege werden lokalisiert.");
-            Task.Run(ProcessStoredMDBListItemsAsync);
+            _logger.Info("SMD-METADATA-LANGUAGE: Emby-Channelrefresh abgeschlossen; MDBList-Fallbacks werden neu geladen und lokalisiert.");
+            Task.Run(ProcessChannelRefreshAsync);
+        }
+
+        private async Task ProcessChannelRefreshAsync()
+        {
+            if (_refreshStoredFallbacks != null)
+            {
+                try
+                {
+                    await _refreshStoredFallbacks().ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    _logger.ErrorException("SMD-METADATA-LANGUAGE: MDBList-Fallbacks konnten nach Channelrefresh nicht neu geladen werden", ex);
+                }
+            }
+
+            await ProcessStoredMDBListItemsAsync().ConfigureAwait(false);
         }
 
         private async Task ProcessStoredMDBListItemsAsync()
