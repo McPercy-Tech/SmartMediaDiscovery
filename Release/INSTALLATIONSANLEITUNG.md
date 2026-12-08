@@ -128,4 +128,4 @@ Der normale Anwender benötigt keine PowerShell und kein .NET SDK. Wer den Quell
 - Statische Setup-Quellcodeprüfung: `Test-SMDSetup.ps1`
 - Projekt- und Paketvollständigkeit prüfen: `Verify-Package.ps1`
 
-Ein kleiner SMD-Bugfix erfordert normalerweise nur ein neu gebautes `SMD-Package.zip`. Die `SMD-Setup.exe` bleibt unverändert, solange sich die Installationslogik oder das Paketformat nicht ändert.
+Ein kleiner SMD-Bugfix benötigt funktional normalerweise nur ein neu gebautes `SMD-Package.zip`. Für ein konsistentes Release mit korrekter Versionsanzeige wird bei einem Produktversionssprung zusätzlich `Build-Setup.ps1` ausgeführt. Die Setup-interne Versionsnummer (`0.4.1`) muss dafür nicht automatisch erhöht werden.
