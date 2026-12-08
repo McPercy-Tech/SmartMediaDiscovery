@@ -92,7 +92,7 @@ namespace SmartMediaDiscovery.ChannelPoC
             _logger = (logManager ?? throw new ArgumentNullException(nameof(logManager))).GetLogger("SmartMediaDiscovery.ChannelPoC");
             _metadataLanguageBridge = new SmdChannelMetadataLanguageBridge(
                 _libraryManager, providerManager, serverConfigurationManager,
-                applicationPaths, fileSystem, taskManager, _logger);
+                applicationPaths, fileSystem, taskManager, RefreshStoredMDBListFallbacksAsync, _logger);
         }
 
         public string Name => "Smart Media Discovery";
@@ -1110,6 +1110,331 @@ namespace SmartMediaDiscovery.ChannelPoC
                 ForceUpdate = true,
                 ProviderIds = providerIds
             };
+        }
+
+        private Task RefreshStoredMDBListFallbacksAsync()
+        {
+            return Task.Run(() =>
+            {
+                var configuration = Plugin.Instance == null ? new PluginConfiguration() : Plugin.Instance.Configuration;
+                var apiKey = (configuration.MDBListApiKey ?? string.Empty).Trim();
+                if (string.IsNullOrWhiteSpace(apiKey))
+                {
+                    _logger.Warn("SMD-METADATA-LANGUAGE: Channelrefresh-Fallback uebersprungen; MDBList-API-Key ist nicht konfiguriert.");
+                    return;
+                }
+
+                var storedItems = _libraryManager.GetItemList(new InternalItemsQuery
+                {
+                    IncludeItemTypes = new[] { "Movie", "Series" },
+                    Recursive = true,
+                    IsVirtualItem = false
+                }).Where(IsStoredMDBListItem).ToList();
+
+                if (storedItems.Count == 0)
+                {
+                    _logger.Info("SMD-METADATA-LANGUAGE: Channelrefresh-Fallback: Keine gespeicherten MDBList-Eintraege vorhanden.");
+                    return;
+                }
+
+                var storedMovieIds = new HashSet<string>(
+                    storedItems.Where(x => string.Equals(x.GetType().Name, "Movie", StringComparison.Ordinal))
+                        .Select(x => x.ExternalId), StringComparer.OrdinalIgnoreCase);
+                var storedSeriesIds = new HashSet<string>(
+                    storedItems.Where(x => string.Equals(x.GetType().Name, "Series", StringComparison.Ordinal))
+                        .Select(x => x.ExternalId), StringComparer.OrdinalIgnoreCase);
+
+                var moviePresence = storedMovieIds.Count > 0
+                    ? new MoviePresenceService(_libraryManager, _logger).CreateSnapshot(configuration, CancellationToken.None)
+                    : null;
+                var seriesPresence = storedSeriesIds.Count > 0
+                    ? new SeriesPresenceService(_libraryManager, _logger).CreateSnapshot(configuration, CancellationToken.None)
+                    : null;
+
+                var scheduled = 0;
+
+                foreach (var list in MDBListClient.ParseConfiguredLists(configuration.MDBListUrls))
+                {
+                    var currentPrefix = "mdblist-" + (list.FolderKey ?? string.Empty).Trim().ToLowerInvariant() + "-movie-";
+                    var legacySource = "MDBList: " + (list.Name ?? list.Slug);
+                    var legacyPrefix = legacySource.ToLowerInvariant() + "-movie-";
+                    var targets = new HashSet<string>(storedMovieIds.Where(id =>
+                        id.StartsWith(currentPrefix, StringComparison.OrdinalIgnoreCase) ||
+                        id.StartsWith(legacyPrefix, StringComparison.OrdinalIgnoreCase)), StringComparer.OrdinalIgnoreCase);
+                    if (targets.Count == 0) continue;
+
+                    try
+                    {
+                        var offset = 0;
+                        var total = int.MaxValue;
+                        while (targets.Count > 0 && offset < total)
+                        {
+                            var response = MDBListClient.GetMovies(list, apiKey, offset, CancellationToken.None);
+                            var results = response.Results ?? new List<DiscoveryMovie>();
+                            if (results.Count == 0) break;
+
+                            var matches = new List<ChannelItemInfo>();
+                            foreach (var movie in results)
+                            {
+                                if (movie == null || string.IsNullOrWhiteSpace(movie.Title)) continue;
+                                var itemKey = GetMDBListMovieItemKey(movie);
+                                var currentId = currentPrefix + itemKey;
+                                var legacyId = legacyPrefix + itemKey;
+                                var overview = string.IsNullOrWhiteSpace(movie.Overview) ? null : movie.Overview;
+
+                                if (targets.Remove(currentId))
+                                {
+                                    matches.Add(new ChannelItemInfo
+                                    {
+                                        Id = currentId,
+                                        Name = movie.Title.Trim(),
+                                        Overview = overview,
+                                        Type = ChannelItemType.Media,
+                                        MediaType = ChannelMediaType.Video,
+                                        ContentType = ChannelMediaContentType.Movie
+                                    });
+                                }
+
+                                if (targets.Remove(legacyId))
+                                {
+                                    matches.Add(new ChannelItemInfo
+                                    {
+                                        Id = legacyId,
+                                        Name = movie.Title.Trim(),
+                                        Overview = overview,
+                                        Type = ChannelItemType.Media,
+                                        MediaType = ChannelMediaType.Video,
+                                        ContentType = ChannelMediaContentType.Movie
+                                    });
+                                }
+                            }
+
+                            if (matches.Count > 0)
+                            {
+                                _metadataLanguageBridge.Schedule(matches);
+                                scheduled += matches.Count;
+                            }
+
+                            total = response.TotalResults > 0 ? response.TotalResults : Math.Max(offset + results.Count, list.ItemCount);
+                            offset += results.Count;
+                        }
+
+                        if (targets.Count > 0)
+                            _logger.Warn("SMD-METADATA-LANGUAGE: MDBList-Filmfallback nicht fuer alle gespeicherten Eintraege gefunden | Liste={0} | Offen={1}",
+                                list.Name ?? list.Slug, targets.Count);
+                    }
+                    catch (OperationCanceledException) { throw; }
+                    catch (Exception ex)
+                    {
+                        _logger.ErrorException("SMD-METADATA-LANGUAGE: Filmfallback konnte nicht von MDBList geladen werden | Liste=" + (list.Name ?? list.Slug), ex);
+                    }
+                }
+
+                foreach (var list in MDBListSeriesClient.ParseConfiguredLists(configuration.MDBListSeriesUrls))
+                {
+                    var prefix = SeriesItemFolderPrefix + (list.FolderKey ?? string.Empty) + "-";
+                    var targets = new HashSet<string>(storedSeriesIds.Where(id =>
+                        id.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)), StringComparer.OrdinalIgnoreCase);
+                    if (targets.Count == 0) continue;
+
+                    try
+                    {
+                        var offset = 0;
+                        var total = int.MaxValue;
+                        while (targets.Count > 0 && offset < total)
+                        {
+                            var response = MDBListSeriesClient.GetShows(list, apiKey, offset, CancellationToken.None);
+                            var results = response.Results ?? new List<DiscoverySeries>();
+                            if (results.Count == 0) break;
+
+                            var matches = new List<ChannelItemInfo>();
+                            foreach (var series in results)
+                            {
+                                if (series == null || string.IsNullOrWhiteSpace(series.Title)) continue;
+                                var externalId = GetMDBListSeriesExternalId(series, list.FolderKey);
+                                if (!targets.Remove(externalId)) continue;
+
+                                matches.Add(new ChannelItemInfo
+                                {
+                                    Id = externalId,
+                                    Name = series.Title.Trim(),
+                                    Overview = string.IsNullOrWhiteSpace(series.Overview) ? null : series.Overview,
+                                    Type = ChannelItemType.Folder,
+                                    FolderType = ChannelFolderType.Series,
+                                    MediaType = ChannelMediaType.Video
+                                });
+                            }
+
+                            if (matches.Count > 0)
+                            {
+                                _metadataLanguageBridge.Schedule(matches);
+                                scheduled += matches.Count;
+                            }
+
+                            total = response.TotalResults > 0 ? response.TotalResults : Math.Max(offset + results.Count, list.ItemCount);
+                            offset += results.Count;
+                        }
+
+                        if (targets.Count > 0)
+                            _logger.Warn("SMD-METADATA-LANGUAGE: MDBList-Serienfallback nicht fuer alle gespeicherten Eintraege gefunden | Liste={0} | Offen={1}",
+                                list.Name ?? list.Slug, targets.Count);
+                    }
+                    catch (OperationCanceledException) { throw; }
+                    catch (Exception ex)
+                    {
+                        _logger.ErrorException("SMD-METADATA-LANGUAGE: Serienfallback konnte nicht von MDBList geladen werden | Liste=" + (list.Name ?? list.Slug), ex);
+                    }
+                }
+
+                foreach (var list in MDBListMixedClient.ParseConfiguredLists(configuration.MDBListMixedUrls))
+                {
+                    var currentMoviePrefix = "mdblist-" + (list.FolderKey ?? string.Empty).Trim().ToLowerInvariant() + "-movie-";
+                    var legacySource = ("MDBList: " + (list.Name ?? list.Slug) + " [" + list.FolderKey + "]").ToLowerInvariant();
+                    var legacyMoviePrefix = legacySource + "-movie-";
+                    var seriesPrefix = SeriesItemFolderPrefix + (list.FolderKey ?? string.Empty) + "-";
+                    var movieTargets = new HashSet<string>(storedMovieIds.Where(id =>
+                        id.StartsWith(currentMoviePrefix, StringComparison.OrdinalIgnoreCase) ||
+                        id.StartsWith(legacyMoviePrefix, StringComparison.OrdinalIgnoreCase)), StringComparer.OrdinalIgnoreCase);
+                    var seriesTargets = new HashSet<string>(storedSeriesIds.Where(id =>
+                        id.StartsWith(seriesPrefix, StringComparison.OrdinalIgnoreCase)), StringComparer.OrdinalIgnoreCase);
+                    if (movieTargets.Count == 0 && seriesTargets.Count == 0) continue;
+
+                    try
+                    {
+                        var offset = 0;
+                        var total = int.MaxValue;
+                        while ((movieTargets.Count > 0 || seriesTargets.Count > 0) && offset < total)
+                        {
+                            var response = MDBListMixedClient.GetItems(list, apiKey, offset, CancellationToken.None);
+                            var results = response.Results ?? new List<MixedMDBListEntry>();
+                            if (results.Count == 0) break;
+
+                            var matches = new List<ChannelItemInfo>();
+                            foreach (var entry in results)
+                            {
+                                if (entry == null) continue;
+                                if (entry.Movie != null && movieTargets.Count > 0)
+                                {
+                                    var itemKey = GetMDBListMovieItemKey(entry.Movie);
+                                    var currentId = currentMoviePrefix + itemKey;
+                                    var legacyId = legacyMoviePrefix + itemKey;
+                                    var overview = string.IsNullOrWhiteSpace(entry.Movie.Overview) ? null : entry.Movie.Overview;
+
+                                    if (movieTargets.Remove(currentId))
+                                    {
+                                        matches.Add(new ChannelItemInfo
+                                        {
+                                            Id = currentId,
+                                            Name = entry.Movie.Title,
+                                            Overview = overview,
+                                            Type = ChannelItemType.Media,
+                                            MediaType = ChannelMediaType.Video,
+                                            ContentType = ChannelMediaContentType.Movie
+                                        });
+                                    }
+
+                                    if (movieTargets.Remove(legacyId))
+                                    {
+                                        matches.Add(new ChannelItemInfo
+                                        {
+                                            Id = legacyId,
+                                            Name = entry.Movie.Title,
+                                            Overview = overview,
+                                            Type = ChannelItemType.Media,
+                                            ContentType = ChannelMediaContentType.Movie
+                                        });
+                                    }
+                                }
+
+                                if (entry.Series != null && seriesTargets.Count > 0)
+                                {
+                                    var externalId = GetMDBListSeriesExternalId(entry.Series, list.FolderKey);
+                                    if (seriesTargets.Remove(externalId))
+                                    {
+                                        matches.Add(new ChannelItemInfo
+                                        {
+                                            Id = externalId,
+                                            Name = entry.Series.Title,
+                                            Overview = string.IsNullOrWhiteSpace(entry.Series.Overview) ? null : entry.Series.Overview,
+                                            Type = ChannelItemType.Folder,
+                                            FolderType = ChannelFolderType.Series,
+                                            MediaType = ChannelMediaType.Video
+                                        });
+                                    }
+                                }
+                            }
+
+                            if (matches.Count > 0)
+                            {
+                                _metadataLanguageBridge.Schedule(matches);
+                                scheduled += matches.Count;
+                            }
+
+                            total = response.TotalResults > 0 ? response.TotalResults : offset + results.Count;
+                            offset += results.Count;
+                        }
+
+                        if (movieTargets.Count > 0 || seriesTargets.Count > 0)
+                            _logger.Warn("SMD-METADATA-LANGUAGE: Gemischter MDBList-Fallback nicht fuer alle gespeicherten Eintraege gefunden | Liste={0} | FilmeOffen={1} | SerienOffen={2}",
+                                list.Name ?? list.Slug, movieTargets.Count, seriesTargets.Count);
+                    }
+                    catch (OperationCanceledException) { throw; }
+                    catch (Exception ex)
+                    {
+                        _logger.ErrorException("SMD-METADATA-LANGUAGE: Gemischter Fallback konnte nicht von MDBList geladen werden | Liste=" + (list.Name ?? list.Slug), ex);
+                    }
+                }
+
+                _logger.Info("SMD-METADATA-LANGUAGE: MDBList-Fallbacks nach Channelrefresh geladen | GespeicherteEintraege={0} | SprachrefreshEingeplant={1}",
+                    storedItems.Count, scheduled);
+            });
+        }
+
+        private bool IsStoredMDBListItem(BaseItem item)
+        {
+            if (item == null || item.ProviderIds == null || string.IsNullOrWhiteSpace(item.ExternalId))
+                return false;
+
+            string marker;
+            if (item.ProviderIds.TryGetValue("SmdMDBList", out marker) && string.Equals(marker, "1", StringComparison.Ordinal))
+                return true;
+
+            string discoveryMarker;
+            if (string.Equals(item.GetType().Name, "Movie", StringComparison.Ordinal) &&
+                item.ProviderIds.TryGetValue("SmdDiscovery", out discoveryMarker) &&
+                string.Equals(discoveryMarker, "1", StringComparison.Ordinal) &&
+                item.ExternalId.StartsWith("mdblist", StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            if (string.Equals(item.GetType().Name, "Series", StringComparison.Ordinal) &&
+                item.ProviderIds.TryGetValue("SmdSeriesDiscovery", out discoveryMarker) &&
+                string.Equals(discoveryMarker, "1", StringComparison.Ordinal) &&
+                item.ExternalId.StartsWith(SeriesItemFolderPrefix, StringComparison.OrdinalIgnoreCase) &&
+                !item.ExternalId.StartsWith(SeriesItemFolderPrefix + "sonarr-search-", StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            return false;
+        }
+
+        private static string GetMDBListMovieItemKey(DiscoveryMovie movie)
+        {
+            if (movie == null) return string.Empty;
+            if (movie.SourceRank.HasValue && movie.Ids != null && !string.IsNullOrWhiteSpace(movie.Ids.Imdb))
+                return "imdb-" + movie.Ids.Imdb;
+            if (!string.IsNullOrWhiteSpace(movie.SourceId))
+                return movie.SourceId;
+            if (movie.Ids != null && movie.Ids.Trakt > 0)
+                return movie.Ids.Trakt.ToString(CultureInfo.InvariantCulture);
+            return "mdblist-" + Guid.NewGuid().ToString("N");
+        }
+
+        private static string GetMDBListSeriesExternalId(DiscoverySeries series, string listFolderKey)
+        {
+            var year = series.Year.GetValueOrDefault();
+            var fallbackTitleKey = MoviePresenceService.CreateTitleYearKey(series.Title, year) ??
+                "title-" + Uri.EscapeDataString((series.Title ?? string.Empty).Trim().ToLowerInvariant());
+            var itemKey = !string.IsNullOrWhiteSpace(series.SourceId) ? series.SourceId : fallbackTitleKey;
+            return SeriesItemFolderPrefix + (listFolderKey ?? "series-list") + "-" + itemKey;
         }
 
         private ChannelItemResult GetCategoryItems(ChannelCategory category, InternalChannelItemQuery query, CancellationToken cancellationToken)
