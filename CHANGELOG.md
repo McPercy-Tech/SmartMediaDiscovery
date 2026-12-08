@@ -1,3 +1,17 @@
+﻿## 7.0.0.11 – Sprachrefresh nach automatischem Emby-Kanalrefresh
+
+- Behebt den Fehler, bei dem nach einem Emby-Neustart mit automatischem `RefreshInternetChannels` die Serienbeschreibungen in normalen und gemischten MDBList-Listen wieder auf den englischen MDBList-Fallback zurückfielen.
+- Der Sprach-Bridge wartet jetzt batchweise, bis Embys automatische Metadatenläufe für die Kanalitems beendet sind. Erst danach lädt er die gespeicherten Items erneut aus Embys Datenbank und prüft den Sprachmarker.
+- Sprachmarker speichern jetzt die bevorzugte Sprache und einen SHA-256-Fingerprint der zuletzt erfolgreich gelieferten Overview. Ein vorhandener Marker unterdrückt den Refresh nur noch, solange die tatsächlich gespeicherte Beschreibung byte-/inhaltlich mit diesem Fingerprint übereinstimmt.
+- Wird eine zuvor lokalisierte Beschreibung beim nächsten automatischen Kanalrefresh durch den MDBList-Fallback ersetzt, erkennt SMD die Abweichung und startet den gezielten Emby-Sprachrefresh erneut.
+- Der Sprachmarkerordner wird auf `smd-mdblist-language-refresh-v4` angehoben. Bestehende v3-Marker werden einmalig nicht weiterverwendet; gespeicherte MDBList-Einträge werden neu geprüft.
+- Normale MDBList-Serienlisten und Serien in gemischten Listen verwenden weiterhin denselben Sprach-Bridge-Pfad. Die Film-/Serien-Bestandslogik, Poster und nicht-MDBList-Quellen werden nicht geändert.
+- Die Refresh-Queue wird für die Einträge eines Batches gemeinsam überwacht, statt für jedes Item nacheinander drei Leerlaufprüfungen auszuführen.
+- Channel-DataVersion 81, Artwork-URL-Revision 610, ImageEnhancer v21, MDBList-Metadatenmarker v2, Gateway 0.9.0 und Setup 0.4.1 bleiben unverändert.
+- `Test-SMD711.ps1` ergänzt Regressionstests für die Fingerprint-Marker, die Reihenfolge nach dem Emby-Channelrefresh und die durchgängige Versionierung.
+
+Abnahmegrenze: Quellcode und statische Regressionstests sind vorbereitet. Windows-Builds, Paket-Erstellung, Setup-Build, Installation und Emby-Neustart-/Channel-Refresh-Laufzeittests müssen noch auf dem Zielrechner erfolgen.
+
 ## 7.0.0.10 – MDBList-Serienrobustheit und E-Badge-Farben
 
 - Reine Emby-Treffer (E) erhalten jetzt die Farbe passend zum Medientyp: Filme werden in Radarr-Orange, Serien in Sonarr-Hellblau dargestellt. Die Ermittlung des Emby-/Radarr-/Sonarr-Bestands bleibt unverändert.
