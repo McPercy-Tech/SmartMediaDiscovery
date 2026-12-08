@@ -140,7 +140,8 @@ namespace SmartMediaDiscovery.ChannelPoC
                 {
                     var item = inventory.FirstOrDefault(candidate =>
                         candidate != null &&
-                        candidate.ChannelId != Guid.Empty &&
+                        candidate.ProviderIds != null &&
+                        candidate.ProviderIds.ContainsKey("SmdMDBList") &&
                         string.Equals(candidate.GetType().Name, request.ItemType, StringComparison.Ordinal) &&
                         string.Equals(candidate.ExternalId, request.ExternalId, StringComparison.OrdinalIgnoreCase));
 
@@ -191,7 +192,8 @@ namespace SmartMediaDiscovery.ChannelPoC
                     // must be set on the exact instance passed to RefreshFullItem.
                     var persistedItem = _libraryManager.GetItemById(item.Id);
                     if (persistedItem == null ||
-                        persistedItem.ChannelId == Guid.Empty ||
+                        persistedItem.ProviderIds == null ||
+                        !persistedItem.ProviderIds.ContainsKey("SmdMDBList") ||
                         !string.Equals(persistedItem.ExternalId, request.ExternalId, StringComparison.OrdinalIgnoreCase))
                     {
                         _logger.Warn("SMD-METADATA-LANGUAGE: Kanalitem ist nach dem ersten Refresh nicht mehr verfügbar | ExternalId={0}", request.ExternalId);
@@ -201,12 +203,13 @@ namespace SmartMediaDiscovery.ChannelPoC
                     item.PreferredMetadataLanguage = language;
                     item.Overview = null;
                     item.DateLastRefreshed = default(DateTime);
-                    item.UpdateToRepository(ItemUpdateType.MetadataEdit, CancellationToken.None);
+                    var parent = _libraryManager.GetItemById(item.ParentId);
+                    _libraryManager.UpdateItem(item, parent, ItemUpdateType.MetadataEdit);
 
                     var refreshOptions = new MetadataRefreshOptions(_fileSystem)
                     {
                         MetadataRefreshMode = MetadataRefreshMode.FullRefresh,
-                        ImageRefreshMode = MetadataRefreshMode.None,
+                        ImageRefreshMode = MetadataRefreshMode.ValidationOnly,
                         ReplaceAllMetadata = false,
                         ReplaceAllImages = false,
                         ForceSave = true,
@@ -241,8 +244,9 @@ namespace SmartMediaDiscovery.ChannelPoC
             var idleChecks = 0;
             for (var attempt = 0; attempt < 80; attempt++)
             {
-                var queued = _providerManager.GetRefreshQueue().ContainsKey(item.Id);
-                var active = _providerManager.GetRefreshProgress(item.Id).HasValue;
+                var internalId = _libraryManager.GetInternalId(item.Id);
+                var queued = _providerManager.GetRefreshQueue().Any(x => x.Item1 == internalId);
+                var active = _providerManager.GetRefreshProgress(internalId).HasValue;
                 if (!queued && !active)
                 {
                     idleChecks++;
