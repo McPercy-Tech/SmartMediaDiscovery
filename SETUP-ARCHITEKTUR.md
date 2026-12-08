@@ -53,7 +53,7 @@ ThirdPartyNotices/dotnet/ThirdPartyNotices.txt
 
 `SMD-Setup.exe` ist der Installationsmanager. `SMD-Package.zip` enthält die konkrete SMD-Version. Die Setup-Anwendung sucht `SMD-Package.zip` zuerst neben sich und danach im Unterordner `Release`. So kann die EXE im Projekt-Hauptverzeichnis liegen, während das Release-Paket weiter unter `Release` abgelegt wird. Bei der separaten Weitergabe können beide Dateien auch nebeneinander liegen. Anschließend validiert das Setup Manifest, Pfade, Dateigrößen und SHA-256-Prüfsummen. Zusätzlich verlangt der Paketvalidator die SMD-Lizenz, Drittanbieter-Hinweise, Installationsanleitung und Microsoft-.NET-Runtime-Hinweise im ZIP.
 
-Bei einem reinen SMD-Bugfix kann `SMD-Package.zip` ersetzt werden, ohne `SMD-Setup.exe` neu zu bauen, solange das Paket-Schema kompatibel bleibt. Änderungen an Installationslogik oder Paket-Schema können eine neue Setup-Version erfordern; dann wird ausschließlich `Build-Setup.ps1` ausgeführt.
+Bei einem reinen SMD-Bugfix ist die Setup-Engine funktional weiterverwendbar, solange das Paket-Schema kompatibel bleibt. Die aktuelle Oberfläche zeigt jedoch zusätzlich die Paketversion fest an; damit EXE-Anzeige und Paket zusammenpassen, sollte `Build-Setup.ps1` nach einem Produktversionssprung ebenfalls ausgeführt werden. Eine Änderung der Setup-internen Versionsnummer ist dafür nicht automatisch erforderlich.
 
 ## Entwicklungs- und Release-Wege
 
@@ -85,11 +85,11 @@ Das Manifest listet jede Nutzdatei mit relativem Pfad, Länge und SHA-256-Hash.
 
 SMD 7.0.0.10 ändert ausschließlich die Zuordnung der E-Badge-Farben und die Robustheit der MDBList-Seriendaten. Die Installationsengine, die Paketstruktur und das Manifest-Schema bleiben unverändert.
 
-SMD Setup 0.4.1 bleibt daher kompatibel. Die Version enthält weiterhin den Update-/Rollback-Schutz für gemeinsam genutzte SkiaSharp-Dateien: identische Dateien werden nicht überschrieben; abweichende Dateien werden vor Installationsänderungen auf eine Sperre geprüft; Dateiänderungen und Wiederherstellungen erfolgen atomar.
+SMD Setup bleibt separat auf Version 0.4.1. Die gemeinsame Installationsengine enthält weiterhin den Update-/Rollback-Schutz für gemeinsam genutzte SkiaSharp-Dateien: identische Dateien werden nicht überschrieben; abweichende Dateien werden vor Installationsänderungen auf eine Sperre geprüft; Dateiänderungen und Wiederherstellungen erfolgen atomar. Für diesen SMD-Stand wurden zusätzlich die sichtbare Paketversionsanzeige und der Deinstallations-Fallback in der Setup-EXE auf 7.0.0.10 ausgerichtet.
 
-Die eingecheckte `Release/SMD-Package.zip` enthält noch SMD 7.0.0.5. Die separat versionierte `SMD-Setup.exe` bleibt Setup 0.4.1. Für den Bugfix ist nur `Build-ReleasePackage.ps1` erforderlich. `Build-Setup.ps1` muss nur erneut ausgeführt werden, wenn sich Setup-Code oder Paketformat ändern oder bewusst eine frische Setup-EXE aus dem Quellcode erzeugt werden soll.
+Die eingecheckte `Release/SMD-Package.zip` enthält noch SMD 7.0.0.5. Die Setup-EXE zeigt dort noch den alten Paketstand. Für ein konsistentes 7.0.0.10-Release müssen daher sowohl `Build-ReleasePackage.ps1` als auch `Build-Setup.ps1` ausgeführt werden. Die Setup-interne Versionsnummer bleibt dabei 0.4.1.
 
-**Der neue 7.0.0.10-Quellstand ist noch nicht auf Windows gebaut, als Paket erstellt oder im Emby-Betrieb getestet.** Vor einer Freigabe müssen die statischen Prüfungen, der Windows-Build und die Installations-/Update-Laufzeittests auf dem Zielsystem erfolgreich sein. Der künstliche Beschädigungs-/Reparaturtest wird weiterhin nicht durchgeführt.
+**Der neue 7.0.0.10-Quellstand ist noch nicht auf Windows gebaut, als Paket erstellt oder im Emby-Betrieb getestet.** Vor einer Freigabe müssen die statischen Prüfungen, beide Windows-Builds und die Installations-/Update-Laufzeittests auf dem Zielsystem erfolgreich sein. Der künstliche Beschädigungs-/Reparaturtest wird weiterhin nicht durchgeführt.
 
 ## Oberfläche und Transparenz
 
