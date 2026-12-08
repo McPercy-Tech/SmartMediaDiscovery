@@ -63,23 +63,25 @@ try {
         -not $bridge.Contains('ItemUpdated +=') -and
         $bridge.Contains('using MediaBrowser.Controller.Channels;') -and
         $bridge.Contains('public void Schedule(IEnumerable<ChannelItemInfo> channelItems)') -and
-        $bridge.Contains('candidate.ChannelId != Guid.Empty') -and
-        $bridge.Contains('candidate.ExternalId, request.ExternalId')
+        $bridge.Contains('candidate.ProviderIds.ContainsKey("SmdMDBList")') -and
+        $bridge.Contains('candidate.ExternalId, request.ExternalId') -and
+        $bridge.Contains('persistedItem.ProviderIds.ContainsKey("SmdMDBList")')
     ) 'SMD plant den Refresh selbst und findet die persistierten Channel-Items ueber ihre ExternalId'
 
     Check 'Der Refresh wartet auf Embys ersten Kanal-Metadatenlauf' (
-        $bridge.Contains('GetRefreshQueue().ContainsKey(item.Id)') -and
-        $bridge.Contains('GetRefreshProgress(item.Id).HasValue') -and
+        $bridge.Contains('_libraryManager.GetInternalId(item.Id)') -and
+        $bridge.Contains('GetRefreshQueue().Any(x => x.Item1 == internalId)') -and
+        $bridge.Contains('GetRefreshProgress(internalId).HasValue') -and
         $bridge.Contains('WaitForEmbyRefreshIdleAsync(item)')
     ) 'Der gezielte Sprachrefresh laeuft erst nach Abschluss der bereits eingereihten Emby-Aktualisierung'
 
     Check 'Der gezielte Refresh erzwingt Metadaten, aber keine Bildaktualisierung' (
         $bridge.Contains('MetadataRefreshMode = MetadataRefreshMode.FullRefresh') -and
-        $bridge.Contains('ImageRefreshMode = MetadataRefreshMode.None') -and
+        $bridge.Contains('ImageRefreshMode = MetadataRefreshMode.ValidationOnly') -and
         $bridge.Contains('ReplaceAllMetadata = false') -and
         $bridge.Contains('ForceSave = true') -and
         $bridge.Contains('item.Overview = null;') -and
-        $bridge.Contains('item.UpdateToRepository(ItemUpdateType.MetadataEdit, CancellationToken.None);')
+        $bridge.Contains('_libraryManager.UpdateItem(item, parent, ItemUpdateType.MetadataEdit);')
     ) 'Nur Inhalts-/Metadaten werden neu bezogen; Poster bleiben unangetastet und SMD-ProviderIds bleiben erhalten'
 
     Check 'Der Refresh ist pro Item und Sprache einmalig markiert' (
