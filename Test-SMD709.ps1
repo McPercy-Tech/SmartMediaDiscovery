@@ -40,7 +40,7 @@ try {
         $packageVersion -eq '7.0.0.9' -and
         $version.Contains('Plugin Assembly 7.0.0.9') -and
         $version.Contains('Paketstand 7.0.0.9') -and
-        $version.Contains('MDBList-Sprachmarker v2') -and
+        $version.Contains('MDBList-Sprachmarker v3') -and
         $project.Contains('<Version>7.0.0.9</Version>') -and
         $project.Contains('<AssemblyVersion>7.0.0.9</AssemblyVersion>') -and
         $project.Contains('<FileVersion>7.0.0.9</FileVersion>') -and
@@ -55,7 +55,12 @@ try {
         $bridge.Contains('configuration.PreferredMetadataLanguage') -and
         $bridge.Contains('configuration.UICulture') -and
         $bridge.Contains('item.PreferredMetadataLanguage = language;') -and
-        $bridge.Contains('RefreshFullItem(item, refreshOptions, CancellationToken.None)')
+        $bridge.Contains('RefreshFullItem(item, refreshOptions, CancellationToken.None)') -and
+        $bridge.Contains('ITaskManager _taskManager') -and
+        $bridge.Contains('TaskCompleted += OnTaskCompleted') -and
+        $bridge.Contains('RefreshInternetChannels') -and
+        $bridge.Contains('TaskCompletionStatus.Completed') -and
+        $bridge.Contains('ProcessStoredMDBListItemsAsync')
     ) 'Server-PreferredMetadataLanguage, mit UICulture als Rueckfall, wird beim direkten Emby-Refresh verwendet'
 
     Check 'Der Sprachrefresh haengt nicht an Bibliotheksereignissen' (
@@ -81,11 +86,13 @@ try {
         $bridge.Contains('ReplaceAllMetadata = false') -and
         $bridge.Contains('ForceSave = true') -and
         $bridge.Contains('item.Overview = null;') -and
+        $bridge.Contains('FallbackOverview = info.Overview') -and
+        $bridge.Contains('fallbackRestored = true;') -and
         $bridge.Contains('_libraryManager.UpdateItem(item, parent, ItemUpdateType.MetadataEdit);')
     ) 'Nur Inhalts-/Metadaten werden neu bezogen; Poster bleiben unangetastet und SMD-ProviderIds bleiben erhalten'
 
     Check 'Der Refresh ist pro Item und Sprache einmalig markiert' (
-        $bridge.Contains('smd-mdblist-language-refresh-v2') -and
+        $bridge.Contains('smd-mdblist-language-refresh-v3') -and
         $bridge.Contains('GetMarkerPath(item, language)') -and
         $bridge.Contains('File.Exists(markerPath)') -and
         $bridge.Contains('File.WriteAllText(markerPath, language)')
@@ -95,31 +102,28 @@ try {
         ([regex]::Matches($channel, '_metadataLanguageBridge\.Schedule\(items\);')).Count -eq 3
     ) 'Normale Filmlisten, normale Serienlisten und gemischte Listen sind abgedeckt'
 
-    Check 'Normale Film-MDBList fordert nur Poster an' (
-        $movieClient.Contains('/movie/poster-only-v1/') -and
-        $movieClient.Contains('&append_to_response=poster') -and
-        -not $movieClient.Contains('&append_to_response=poster,description') -and
-        $movieClient.Contains('Overview = null,')
-    ) 'MDBList-Filmbeschreibungen werden nicht als sprachuneindeutiger Text uebernommen'
+    Check 'Normale Film-MDBList liefert Beschreibung als Fallback' (
+        $movieClient.Contains('/movie/poster-description-v4/') -and
+        $movieClient.Contains('&append_to_response=poster,description') -and
+        $movieClient.Contains('Overview = string.IsNullOrWhiteSpace(raw.Description) ? raw.Overview : raw.Description,') -and
+        $movieClient.Contains('[DataMember(Name = "description")] public string Description { get; set; }')
+    ) 'MDBList-Text bleibt sichtbar, bis Emby seine sprachrichtige Overview liefert'
 
-    Check 'Normale Serien-MDBList fordert nur Poster an' (
-        $seriesClient.Contains('/show/poster-only-v1/') -and
-        $seriesClient.Contains('&append_to_response=poster') -and
-        -not $seriesClient.Contains('&append_to_response=poster,description') -and
-        $seriesClient.Contains('Overview = null,')
-    ) 'Auch Serienbeschreibungen aus MDBList werden nicht ungeprueft uebernommen'
+    Check 'Normale Serien-MDBList liefert Beschreibung als Fallback' (
+        $seriesClient.Contains('/show/poster-description-v3/') -and
+        $seriesClient.Contains('&append_to_response=poster,description') -and
+        $seriesClient.Contains('Overview = string.IsNullOrWhiteSpace(raw.Description) ? raw.Overview : raw.Description,')
+    ) 'Serienbeschreibung bleibt als Fallback sichtbar, bis Emby seine sprachrichtige Overview liefert'
 
-    Check 'Gemischte MDBList fordert nur Poster fuer beide Medientypen an' (
-        $mixedClient.Contains('/unified-array/poster-only-v2/') -and
-        $mixedClient.Contains('&unified=true&append_to_response=poster') -and
-        -not $mixedClient.Contains('&unified=true&append_to_response=poster,description') -and
-        $mixedClient.Contains('Overview = null,') -and
-        $mixedClient.Contains('Serien-Overview=bewusst_ignoriert')
-    ) 'Gemischte Listen importieren keine Film- oder Serienbeschreibungen aus MDBList'
+    Check 'Gemischte MDBList liefert Beschreibungen fuer beide Medientypen' (
+        $mixedClient.Contains('/unified-array/poster-description-v5/') -and
+        $mixedClient.Contains('&unified=true&append_to_response=poster,description') -and
+        ([regex]::Matches($mixedClient, 'Overview = string.IsNullOrWhiteSpace\(raw.Description\) \? raw.Overview : raw.Description,')).Count -eq 2
+    ) 'Gemischte Listen erhalten MDBList-Film- und Serienbeschreibungen als Fallback'
 
     Check 'Nicht-MDBList-Quellen behalten ihre bisherige Beschreibung' (
-        $channel.Contains('Overview = isMDBListSource || string.IsNullOrWhiteSpace(movie.Overview) ? null : movie.Overview,') -and
-        $channel.Contains('Overview = isMDBListSeriesItem || string.IsNullOrWhiteSpace(series.Overview) ? null : series.Overview,') -and
+        $channel.Contains('Overview = string.IsNullOrWhiteSpace(movie.Overview) ? null : movie.Overview,') -and
+        $channel.Contains('Overview = string.IsNullOrWhiteSpace(series.Overview) ? null : series.Overview,') -and
         $channel.Contains('if (hasMDBListFolderKey) providerIds["SmdMDBList"] = "1";')
     ) 'Die Aenderung beschraenkt sich auf MDBList; Sonarr-Suchergebnisse und andere Filmquellen bleiben bestehen'
 
@@ -139,7 +143,7 @@ try {
     ) 'Bestehender Copy-Item-Installations- und Rollbackweg bleibt unveraendert'
 
     Check 'Changelog dokumentiert 7.0.0.9 und den offenen Serienlistenfehler' (
-        $changelog.Contains('## 7.0.0.9') -and $changelog.Contains('MDBList-Metadaten') -and
+        $changelog.Contains('## 7.0.0.9') -and $changelog.Contains('Channelrefresh') -and $changelog.Contains('Fallback') -and
         $changelog.Contains('Test-SMD709.ps1') -and
         $changelog.Contains('fehlerhafte MDBList-Serienlistenfall')
     ) 'Sprachkorrektur und separater offener Serienlistenpunkt sind dokumentiert'
