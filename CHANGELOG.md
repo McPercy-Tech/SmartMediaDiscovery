@@ -7,7 +7,7 @@
 - Channel-DataVersion 81, Artwork-URL-Revision 610, Metadatenmarker, MDBList-Sprachmarker, Gateway 0.9.0 und SMD Setup 0.4.1 bleiben unverändert.
 - Test-SMD710.ps1 ergänzt statische Regressionstests für die E-Farbzuordnung, die nullable MDBList-Felder, die Poster-/ID-Fallbacks und die durchgängige Versionierung.
 
-Abnahmegrenze: Quellcode und statische Regressionstests sind vorbereitet. Windows-.NET-Build, Erstellung des neuen SMD-Pakets, Installation und Emby-Laufzeittests müssen noch auf dem Zielrechner erfolgen. Die eingecheckte SMD-Package.zip enthält noch 7.0.0.5; die separat versionierte SMD-Setup.exe bleibt bei 0.4.1 und muss für diesen Bugfix nicht neu gebaut werden.
+Abnahmegrenze: Quellcode und statische Regressionstests sind vorbereitet. Beide Windows-Builds, Erstellung des neuen SMD-Pakets, Setup-Build, Installation und Emby-Laufzeittests müssen noch auf dem Zielrechner erfolgen. Die eingecheckte SMD-Package.zip und die bisherige Setup-Anzeige beziehen sich noch auf 7.0.0.5. Die Setup-interne Version bleibt 0.4.1.
 
 # Changelog – Smart Media Discovery
 
