@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using MediaBrowser.Common.Configuration;
@@ -27,7 +28,7 @@ namespace SmartMediaDiscovery.ChannelPoC
     /// </summary>
     internal sealed class SmdChannelMetadataLanguageBridge
     {
-        private const string MarkerFolderName = "smd-mdblist-language-refresh-v3";
+        private const string MarkerFolderName = "smd-mdblist-language-refresh-v4";
         private static readonly string[] DiscoveryItemTypes = { "Movie", "Series" };
 
         private readonly ILibraryManager _libraryManager;
@@ -240,10 +241,12 @@ namespace SmartMediaDiscovery.ChannelPoC
 
             if (found.Count == 0) return;
 
-            // Give ChannelManager time to enqueue its normal first refresh for every
-            // newly created item. The explicit language-aware refresh below is then
-            // performed after that work is no longer queued or active.
+            // Wait for the complete batch of channel-item metadata refreshes before
+            // inspecting persisted Overviews or their language markers. Emby can still
+            // overwrite a previously localized Overview with the MDBList fallback while
+            // its automatic channel refresh is being finalized.
             await Task.Delay(1500).ConfigureAwait(false);
+            var idleItemIds = await WaitForEmbyRefreshIdleAsync(found.Values).ConfigureAwait(false);
 
             foreach (var request in requests)
             {
@@ -255,33 +258,41 @@ namespace SmartMediaDiscovery.ChannelPoC
                     var language = GetPreferredLanguage();
                     if (string.IsNullOrWhiteSpace(language)) continue;
 
-                    var markerPath = GetMarkerPath(item, language);
-                    if (File.Exists(markerPath))
+                    var itemId = item.Id;
+                    if (!idleItemIds.Contains(itemId))
                     {
-                        _logger.Debug("SMD-METADATA-LANGUAGE: Bereits für diese Sprache verarbeitet | Titel={0} | Sprache={1}",
-                            item.Name ?? request.Title, language);
+                        _logger.Warn("SMD-METADATA-LANGUAGE: Embys Kanal-Metadatenlauf ist noch aktiv; eigener Sprachrefresh wird beim nächsten MDBList-Aufruf erneut versucht | Titel={0} | ItemId={1}",
+                            item.Name ?? request.Title, itemId);
                         continue;
                     }
 
-                    if (!await WaitForEmbyRefreshIdleAsync(item).ConfigureAwait(false))
-                    {
-                        _logger.Warn("SMD-METADATA-LANGUAGE: Embys erster Metadatenlauf ist noch aktiv; eigener Sprachrefresh wird beim nächsten MDBList-Aufruf erneut versucht | Titel={0} | ItemId={1}",
-                            item.Name ?? request.Title, item.Id);
-                        continue;
-                    }
-
-                    // Reacquire the persisted channel object after the first refresh.
-                    // PreferredMetadataLanguage is intentionally non-persistent, so it
-                    // must be set on the exact instance passed to RefreshFullItem.
-                    var persistedItem = _libraryManager.GetItemById(item.Id);
+                    // Reacquire the final persisted item only after Emby's automatic
+                    // refresh has become idle. The marker must be compared with the
+                    // actual stored Overview, not an earlier in-memory snapshot.
+                    var persistedItem = _libraryManager.GetItemById(itemId);
                     if (persistedItem == null ||
                         !IsMDBListItem(persistedItem) ||
+                        !string.Equals(persistedItem.GetType().Name, request.ItemType, StringComparison.Ordinal) ||
                         !string.Equals(persistedItem.ExternalId, request.ExternalId, StringComparison.OrdinalIgnoreCase))
                     {
-                        _logger.Warn("SMD-METADATA-LANGUAGE: Kanalitem ist nach dem ersten Refresh nicht mehr verfügbar | ExternalId={0}", request.ExternalId);
+                        _logger.Warn("SMD-METADATA-LANGUAGE: Kanalitem ist nach dem automatischen Refresh nicht mehr verfügbar | ExternalId={0}", request.ExternalId);
                         continue;
                     }
                     item = persistedItem;
+
+                    var markerPath = GetMarkerPath(item, language);
+                    if (IsLanguageMarkerCurrent(markerPath, language, item.Overview))
+                    {
+                        _logger.Debug("SMD-METADATA-LANGUAGE: Beschreibung ist für diese Sprache bereits aktuell | Titel={0} | Sprache={1}",
+                            item.Name ?? request.Title, language);
+                        continue;
+                    }
+                    if (File.Exists(markerPath))
+                    {
+                        _logger.Info("SMD-METADATA-LANGUAGE: Gespeicherte Beschreibung weicht vom zuletzt lokalisierten Text ab; Sprachrefresh wird wiederholt | Titel={0} | Sprache={1}",
+                            item.Name ?? request.Title, language);
+                    }
+
                     var fallbackOverview = !string.IsNullOrWhiteSpace(item.Overview)
                         ? item.Overview
                         : request.FallbackOverview;
@@ -320,7 +331,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                     if (embyOverviewFound)
                     {
                         Directory.CreateDirectory(Path.GetDirectoryName(markerPath));
-                        File.WriteAllText(markerPath, language);
+                        File.WriteAllText(markerPath, BuildLanguageMarkerContent(language, item.Overview), Encoding.UTF8);
                     }
 
                     _logger.Info("SMD-METADATA-LANGUAGE: Emby-Metadatenrefresh abgeschlossen | Titel={0} | Typ={1} | Sprache={2} | Overview={3} | Quelle={4} | FallbackWiederhergestellt={5} | Zeichen={6}",
@@ -351,27 +362,44 @@ namespace SmartMediaDiscovery.ChannelPoC
             }
         }
 
-        private async Task<bool> WaitForEmbyRefreshIdleAsync(BaseItem item)
+        private async Task<HashSet<Guid>> WaitForEmbyRefreshIdleAsync(IEnumerable<BaseItem> items)
         {
-            var idleChecks = 0;
-            for (var attempt = 0; attempt < 80; attempt++)
+            var pendingItems = (items ?? Enumerable.Empty<BaseItem>())
+                .Where(item => item != null)
+                .GroupBy(item => item.Id)
+                .ToDictionary(group => group.Key, group => group.First());
+            var consecutiveIdleChecks = pendingItems.Keys.ToDictionary(id => id, id => 0);
+            var idleItemIds = new HashSet<Guid>();
+
+            // Poll the whole batch together. Waiting three idle checks per item in
+            // sequence would add almost a second for every stored MDBList entry.
+            for (var attempt = 0; attempt < 80 && pendingItems.Count > 0; attempt++)
             {
-                var internalId = item.InternalId;
-                var queued = _providerManager.GetRefreshQueue().Any(x => x.Item1 == internalId);
-                var active = _providerManager.GetRefreshProgress(internalId).HasValue;
-                if (!queued && !active)
+                var refreshQueue = _providerManager.GetRefreshQueue().ToList();
+                foreach (var pair in pendingItems.ToList())
                 {
-                    idleChecks++;
-                    if (idleChecks >= 3) return true;
-                }
-                else
-                {
-                    idleChecks = 0;
+                    var item = pair.Value;
+                    var queued = refreshQueue.Any(entry => entry.Item1 == item.InternalId);
+                    var active = _providerManager.GetRefreshProgress(item.InternalId).HasValue;
+                    if (queued || active)
+                    {
+                        consecutiveIdleChecks[pair.Key] = 0;
+                        continue;
+                    }
+
+                    consecutiveIdleChecks[pair.Key]++;
+                    if (consecutiveIdleChecks[pair.Key] >= 3)
+                    {
+                        idleItemIds.Add(pair.Key);
+                        pendingItems.Remove(pair.Key);
+                    }
                 }
 
-                await Task.Delay(300).ConfigureAwait(false);
+                if (pendingItems.Count > 0)
+                    await Task.Delay(300).ConfigureAwait(false);
             }
-            return false;
+
+            return idleItemIds;
         }
 
         private bool IsMDBListItem(BaseItem item)
@@ -424,6 +452,41 @@ namespace SmartMediaDiscovery.ChannelPoC
             var directory = Path.Combine(_applicationPaths.ProgramDataPath, MarkerFolderName);
             var languageKey = Uri.EscapeDataString((language ?? string.Empty).ToLowerInvariant());
             return Path.Combine(directory, item.Id.ToString("N") + "-" + languageKey + ".done");
+        }
+
+        private static bool IsLanguageMarkerCurrent(string markerPath, string language, string overview)
+        {
+            if (string.IsNullOrWhiteSpace(overview) || !File.Exists(markerPath))
+                return false;
+
+            try
+            {
+                var markerLines = File.ReadAllLines(markerPath, Encoding.UTF8);
+                return markerLines.Length >= 2 &&
+                    string.Equals(markerLines[0].Trim(), (language ?? string.Empty).Trim(), StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(markerLines[1].Trim(), GetOverviewFingerprint(overview), StringComparison.Ordinal);
+            }
+            catch
+            {
+                // A missing, old-format or unreadable marker must never suppress
+                // localization of the current persisted channel description.
+                return false;
+            }
+        }
+
+        private static string BuildLanguageMarkerContent(string language, string overview)
+        {
+            return (language ?? string.Empty).Trim() + Environment.NewLine +
+                GetOverviewFingerprint(overview) + Environment.NewLine;
+        }
+
+        private static string GetOverviewFingerprint(string overview)
+        {
+            using (var sha256 = SHA256.Create())
+            {
+                var bytes = Encoding.UTF8.GetBytes(overview ?? string.Empty);
+                return BitConverter.ToString(sha256.ComputeHash(bytes)).Replace("-", string.Empty).ToLowerInvariant();
+            }
         }
 
         private static string GetProviderId(BaseItem item, string key)
