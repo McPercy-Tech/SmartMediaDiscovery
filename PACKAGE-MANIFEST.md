@@ -21,7 +21,7 @@
 - `Test-SMD706.ps1`: historische statische Regressionprüfung der MDBList-Filmbeschreibungen und Versionierung (read-only)
 - `Test-SMD707.ps1`: historische statische Prüfung des Zwischenstands 7.0.0.7 (read-only)
 - `Test-SMD708.ps1`: historische statische Prüfung des Zwischenstands 7.0.0.8 (read-only)
-- `Test-SMD709.ps1`: aktuelle statische Regressionprüfung der Emby-Sprachweitergabe und poster-only-MDBList-Pfade (read-only)
+- `Test-SMD709.ps1`: aktuelle statische Regressionprüfung der Channel-Refresh-Anbindung, MDBList-Fallbacks, Emby-Sprachweitergabe und Installationslogik (read-only)
 - `Test-SMD705-Endpoint.ps1`: Liveprüfung von Gateway-Health und 20 Artwork-Endpunkten
 - `Verify-Package.ps1`: prüft Vollständigkeit, Windows-PowerShell-5.1-Kodierung, Versionen, Firewall-/Konfigurationsdialoge und Rechtstexte
 
