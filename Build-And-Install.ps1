@@ -1,7 +1,7 @@
 ﻿$ErrorActionPreference = 'Stop'
 
-$ProductVersion = '7.0.0.10'
-$PluginAssemblyVersion = '7.0.0.10'
+$ProductVersion = '7.0.0.11'
+$PluginAssemblyVersion = '7.0.0.11'
 $GatewayVersion = '0.9.0'
 $GatewayPort = 0
 $GatewayBackendPort = 0
@@ -635,7 +635,7 @@ if (-not $FirewallConfigured) {
 }
 
 $InstallTimestamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
-$StagingDir = Join-Path $env:TEMP ('SMD-7.0.0.10-' + [Guid]::NewGuid().ToString('N'))
+$StagingDir = Join-Path $env:TEMP ('SMD-7.0.0.11-' + [Guid]::NewGuid().ToString('N'))
 $StagedPlugin = Join-Path $StagingDir 'SmartMediaDiscovery.ChannelPoC.dll'
 $StagedManaged = Join-Path $StagingDir 'SkiaSharp.dll'
 $StagedNative = Join-Path $StagingDir 'libSkiaSharp.dll'
