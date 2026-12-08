@@ -1,9 +1,9 @@
 ﻿# Paketmanifest – Smart Media Discovery 7.0.0.5
 
-> **Aktueller Quellstand auf `main`: 7.0.0.10 (noch nicht als Binärpaket veröffentlicht).** Die weiter unten beschriebene `Release/SMD-Package.zip` und `SMD-Setup.exe` sind weiterhin die zuletzt erzeugten Artefakte von 7.0.0.5. Nach Build und Zielsystemtests muss das Release-Paket neu erstellt und die Manifest-/Release-Angaben aktualisiert werden.
+> **Aktueller Quellstand auf `main`: 7.0.0.10 (noch nicht als neues Binärpaket erstellt).** Die eingecheckte `Release/SMD-Package.zip` enthält noch SMD 7.0.0.5. `SMD-Setup.exe` ist separat mit Version 0.4.1 versioniert und nicht an die Plugin-Version gebunden. Da sich für 7.0.0.10 weder Setup-Code noch Paketformat ändern, muss nur `SMD-Package.zip` neu gebaut werden; die vorhandene Setup-EXE bleibt kompatibel.
 
-- Paketversion: `7.0.0.5`
-- Plugin-Assembly: `SmartMediaDiscovery.ChannelPoC.dll`, Version `7.0.0.5`
+- Paketversion des aktuellen Quellstands: `7.0.0.10`
+- Plugin-Assembly im aktuellen Quellstand: `SmartMediaDiscovery.ChannelPoC.dll`, Version `7.0.0.10`
 - Setup-interne Version: `0.4.1` (eigenständige Windows-x64-Anwendung)
 - Channel-DataVersion: `81` (unverändert, kein Cache-Reset)
 - Artwork-URL-Revision: `610` (unverändert)
@@ -35,7 +35,7 @@
 - Posterauflösung fällt von der MDBList-ID auf die TMDb-ID zurück; fehlt eine MDBList-ID, kann die bestehende externe ID bzw. Titel-/Jahr-Fallbackkennung verwendet werden.
 - Channel-DataVersion 81, Artwork-Revision 610, Metadatenmarker, Gateway 0.9.0 und Setup 0.4.1 bleiben unverändert.
 - Test-SMD710.ps1 prüft die beiden Fehlerkorrekturen und die Versionierung.
-- Windows-Build, Paket-Erstellung, Installation und Emby-Laufzeittest stehen noch aus; die im Manifest beschriebenen Binärartefakte bleiben auf 7.0.0.5.
+- Windows-Build, Paket-Erstellung, Installation und Emby-Laufzeittest stehen noch aus. Die eingecheckte `Release/SMD-Package.zip` ist noch 7.0.0.5; die separat versionierte Setup-EXE bleibt bei 0.4.1 und benötigt für diesen Bugfix keinen Neubau.
 
 ## 7.0.0.9 – Deutsche MDBList-Metadaten für Filme und Serien
 
