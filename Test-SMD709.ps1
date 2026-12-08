@@ -106,6 +106,8 @@ try {
         $bridge.Contains('ImageRefreshMode = MetadataRefreshMode.ValidationOnly') -and
         $bridge.Contains('ReplaceAllMetadata = false') -and
         $bridge.Contains('ForceSave = true') -and
+        $bridge.Contains('item.DateLastRefreshed = default(DateTimeOffset);') -and
+        -not $bridge.Contains('item.DateLastRefreshed = default(DateTime);') -and
         $bridge.Contains('item.Overview = null;') -and
         $bridge.Contains('FallbackOverview = info.Overview') -and
         $bridge.Contains('fallbackRestored = true;') -and
