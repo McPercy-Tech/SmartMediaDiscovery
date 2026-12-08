@@ -1019,6 +1019,9 @@ namespace SmartMediaDiscovery.ChannelPoC
             var providerIds = new ProviderIdDictionary();
             providerIds["SmdSeriesDiscovery"] = "1";
             providerIds["SmdSeriesPresence"] = statusCode;
+            var isMDBListSeriesItem = !string.IsNullOrWhiteSpace(listFolderKey) &&
+                !string.Equals(listFolderKey, "sonarr-search", StringComparison.OrdinalIgnoreCase);
+            if (isMDBListSeriesItem) providerIds["SmdMDBList"] = "1";
             // Preserve the exact discovery poster on the virtual item. Emby's UserDataSaved
             // event later supplies this provider data to SeriesFavoriteEventProbe, which
             // carries it into the durable Sonarr notification history.
@@ -1078,7 +1081,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                 Id = SeriesItemFolderPrefix + itemId,
                 Name = series.Title.Trim(),
                 OriginalTitle = string.IsNullOrWhiteSpace(series.OriginalTitle) ? null : series.OriginalTitle.Trim(),
-                Overview = string.IsNullOrWhiteSpace(series.Overview) ? null : series.Overview,
+                Overview = isMDBListSeriesItem || string.IsNullOrWhiteSpace(series.Overview) ? null : series.Overview,
                 Type = ChannelItemType.Folder,
                 FolderType = ChannelFolderType.Series,
                 MediaType = ChannelMediaType.Video,
@@ -1178,6 +1181,7 @@ namespace SmartMediaDiscovery.ChannelPoC
             var providerIds = new ProviderIdDictionary();
             providerIds["SmdDiscovery"] = "1";
             providerIds["SmdPresence"] = presenceCode;
+            if (hasMDBListFolderKey) providerIds["SmdMDBList"] = "1";
             if (string.IsNullOrWhiteSpace(movie.ImageUrl))
                 providerIds["SmdFallbackArtwork"] = "1";
             if (movie.Ids != null)
@@ -1237,9 +1241,9 @@ namespace SmartMediaDiscovery.ChannelPoC
                 Id = channelItemId,
                 Name = MoviePresenceService.StripDisplayYearSuffix(movie.Title, year),
                 OriginalTitle = string.IsNullOrWhiteSpace(movie.OriginalTitle) ? null : MoviePresenceService.StripDisplayYearSuffix(movie.OriginalTitle, year),
-                // MDBList movie descriptions are not language-selected, so never seed
-                // Emby with their potentially English text. Keep the field empty for its
-                // configured metadata providers; other sources retain their short fallback.
+                // MDBList descriptions are not language-selected. Keep the MDBList Overview
+                // empty; SmdChannelMetadataLanguageBridge supplies Emby's server language
+                // before its own Movie/Series metadata providers are run.
                 Overview = isMDBListSource || string.IsNullOrWhiteSpace(movie.Overview) ? null : movie.Overview,
                 Type = ChannelItemType.Media,
                 MediaType = ChannelMediaType.Video,
