@@ -33,7 +33,7 @@ $RequiredFiles = @(
     'setup\SMD.Setup\app.manifest',
     'setup\SMD.Setup\README.md',
     'Verify-Package.ps1',
-    'Test-SMD710.ps1',
+    'Test-SMD711.ps1',
     'Test-SMD705.ps1',
     'Test-SMDSetup.ps1',
     'Test-SMD705-Endpoint.ps1',
@@ -193,7 +193,7 @@ Write-Host 'OK:    Eigenständiges Setup, gemeinsame Installationsengine, vier A
 $PackageVersion = ([string](Get-Content -LiteralPath (Join-Path $Root 'PACKAGE-VERSION.txt') -Raw)).Trim()
 $ProjectVersionText = Get-Content -LiteralPath (Join-Path $Root 'src\SmartMediaDiscovery.ChannelPoC\SmartMediaDiscovery.ChannelPoC.csproj') -Raw
 $BuildVersionText = Get-Content -LiteralPath (Join-Path $Root 'Build-And-Install.ps1') -Raw
-if ($PackageVersion -ne '7.0.0.10' -or
+if ($PackageVersion -ne '7.0.0.11' -or
     $ProjectVersionText -notmatch '<Version>7\.0\.0\.10</Version>' -or
     $ProjectVersionText -notmatch '<AssemblyVersion>7\.0\.0\.10</AssemblyVersion>' -or
     $ProjectVersionText -notmatch '<FileVersion>7\.0\.0\.10</FileVersion>' -or
@@ -201,23 +201,23 @@ if ($PackageVersion -ne '7.0.0.10' -or
     $BuildVersionText -notmatch '\$ProductVersion = ''7\.0\.0\.10''' -or
     $BuildVersionText -notmatch '\$PluginAssemblyVersion = ''7\.0\.0\.10''' -or
     $BuildVersionText -notmatch 'SMD-7\.0\.0\.10-') {
-    throw 'Paketversion, Plugin-Assembly und Buildskript sind nicht konsistent auf 7.0.0.10 gesetzt.'
+    throw 'Paketversion, Plugin-Assembly und Buildskript sind nicht konsistent auf 7.0.0.11 gesetzt.'
 }
 $VersionFileText = Get-Content -LiteralPath (Join-Path $Root 'VERSION.txt') -Raw
 $ArtworkUrlText = Get-Content -LiteralPath (Join-Path $Root 'src\SmartMediaDiscovery.ChannelPoC\SmdArtworkUrls.cs') -Raw
 $CacheStoreText = Get-Content -LiteralPath (Join-Path $Root 'src\SmartMediaDiscovery.ChannelPoC\RadarrSearchResultStore.cs') -Raw
 if ($VersionFileText -notmatch 'Plugin Assembly 7\.0\.0\.10' -or $VersionFileText -notmatch 'Channel-DataVersion 81' -or $VersionFileText -notmatch 'Artwork-URL-Revision 610' -or $ArtworkUrlText -notmatch 'UrlRevision = "610"' -or $CacheStoreText -notmatch '_dataVersion = 81') {
-    throw 'VERSION.txt, Channel-DataVersion oder Artwork-URL-Revision passen nicht zu 7.0.0.10.'
+    throw 'VERSION.txt, Channel-DataVersion oder Artwork-URL-Revision passen nicht zu 7.0.0.11.'
 }
-Write-Host 'OK:    Paket-, Plugin-Assembly-, Buildskript- und Cache-Version 7.0.0.10 sind konsistent.' -ForegroundColor Green
-$CurrentTestText = Get-Content -LiteralPath (Join-Path $Root 'Test-SMD710.ps1') -Raw
+Write-Host 'OK:    Paket-, Plugin-Assembly-, Buildskript- und Cache-Version 7.0.0.11 sind konsistent.' -ForegroundColor Green
+$CurrentTestText = Get-Content -LiteralPath (Join-Path $Root 'Test-SMD711.ps1') -Raw
 $CurrentEndpointText = Get-Content -LiteralPath (Join-Path $Root 'Test-SMD705-Endpoint.ps1') -Raw
 $TechDocText = Get-Content -LiteralPath (Join-Path $Root 'Docs\06-Technische-Hinweise.md') -Raw
 $TestStatusText = Get-Content -LiteralPath (Join-Path $Root 'TESTSTATUS.md') -Raw
-if ($CurrentTestText -notmatch '7\.0\.0\.10' -or $CurrentEndpointText -notmatch '\?v=610' -or $CurrentEndpointText -notmatch 'gateway-ports\.json' -or $TechDocText -notmatch 'Test-SMD710\.ps1' -or $TechDocText -notmatch '7\.0\.0\.10' -or $TestStatusText -notmatch '7\.0\.0\.10') {
+if ($CurrentTestText -notmatch '7\.0\.0\.10' -or $CurrentEndpointText -notmatch '\?v=610' -or $CurrentEndpointText -notmatch 'gateway-ports\.json' -or $TechDocText -notmatch 'Test-SMD711\.ps1' -or $TechDocText -notmatch '7\.0\.0\.10' -or $TestStatusText -notmatch '7\.0\.0\.10') {
     throw 'Aktuelle Testskripte oder technische Dokumentation enthalten inkonsistente Versionsangaben.'
 }
-Write-Host 'OK:    Testskripte und technische Dokumentation verweisen auf 7.0.0.10.' -ForegroundColor Green
+Write-Host 'OK:    Testskripte und technische Dokumentation verweisen auf 7.0.0.11.' -ForegroundColor Green
 
 $LicenseText = Get-Content -LiteralPath (Join-Path $Root 'LICENSE.md') -Raw
 $NoticesText = Get-Content -LiteralPath (Join-Path $Root 'THIRD-PARTY-NOTICES.md') -Raw
@@ -226,7 +226,7 @@ $UninstallText = Get-Content -LiteralPath (Join-Path $Root 'setup\SMD.Setup\Unin
 if ($LicenseText -notmatch 'nicht-kommerziell' -or $LicenseText -notmatch 'Verkauf' -or $LicenseText -notmatch 'kostenlos') { throw 'SMD-Lizenzbedingungen sind nicht vollständig beschrieben.' }
 if ($NoticesText -notmatch 'SkiaSharp 2.88.9' -or $NoticesText -notmatch 'Yarp.ReverseProxy 2.3.0' -or $NoticesText -notmatch 'System.Memory 4.6.3' -or $NoticesText -notmatch 'BSD 3-Clause') { throw 'Drittanbieter-Hinweise sind unvollständig.' }
 if ($SetupProjectText -notmatch '<Version>0\.4\.1</Version>' -or $MainFormText -notmatch 'SETUP 0\.4\.1') { throw 'Setup-interne Version muss 0.4.1 sein.' }
-if ($MainFormText -notmatch 'SMD-PAKET 7\.0\.0\.10' -or $InstallerEngineText -notmatch 'ProductVersion = "7\.0\.0\.10"') { throw 'Setup-Anzeige und Deinstallations-Fallback müssen auf SMD-Paket 7.0.0.10 stehen.' }
+if ($MainFormText -notmatch 'SMD-PAKET 7\.0\.0\.10' -or $InstallerEngineText -notmatch 'ProductVersion = "7\.0\.0\.10"') { throw 'Setup-Anzeige und Deinstallations-Fallback müssen auf SMD-Paket 7.0.0.11 stehen.' }
 if ($PackageValidatorText -notmatch 'RequiredRootFiles' -or $PackageValidatorText -notmatch 'ThirdPartyNotices/dotnet/LICENSE.txt' -or $PackageValidatorText -notmatch 'ThirdPartyNotices/dotnet/ThirdPartyNotices.txt') { throw 'Paketprüfung verlangt die Lizenz- und .NET-Hinweise im SMD-Paket nicht.' }
 if ($InstallerEngineText -notmatch 'ShouldReplaceSharedDependency' -or $InstallerEngineText -notmatch 'EnsureFileCanBeReplaced' -or $InstallerEngineText -notmatch 'CopyFileAtomically' -or $InstallerEngineText -notmatch 'File.Replace\(temporaryPath, destination' -or $InstallerEngineText -notmatch 'nativeSkiaMutationStarted = true;') { throw 'Update-/Rollback-Schutz für gesperrte Skia-DLLs fehlt.' }
 if ($PackageManifestModelText -notmatch 'PackageManifest\? Manifest = null' -or $PackageValidatorText -notmatch 'manifest\);' -or $InstallerEngineText -notmatch 'validation\.Manifest') { throw 'PackageValidationResult muss das validierte Manifest an die Installationsengine weitergeben.' }
