@@ -1122,11 +1122,9 @@ namespace SmartMediaDiscovery.ChannelPoC
             {
                 var configuration = Plugin.Instance == null ? new PluginConfiguration() : Plugin.Instance.Configuration;
                 var apiKey = (configuration.MDBListApiKey ?? string.Empty).Trim();
-                if (string.IsNullOrWhiteSpace(apiKey))
-                {
-                    _logger.Warn("SMD-METADATA-LANGUAGE: Channelrefresh-Fallback uebersprungen; MDBList-API-Key ist nicht konfiguriert.");
-                    return;
-                }
+                var hasApiKey = !string.IsNullOrWhiteSpace(apiKey);
+                if (!hasApiKey)
+                    _logger.Warn("SMD-METADATA-LANGUAGE: Kein MDBList-API-Key konfiguriert; vorhandene Kanal-Overviews werden ohne erneuten MDBList-Fallback lokalisiert.");
 
                 var storedItems = _libraryManager.GetItemList(new InternalItemsQuery
                 {
@@ -1149,9 +1147,11 @@ namespace SmartMediaDiscovery.ChannelPoC
                         .Select(x => x.ExternalId), StringComparer.OrdinalIgnoreCase);
 
                 var scheduled = 0;
+                var scheduledExternalIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
                 foreach (var list in MDBListClient.ParseConfiguredLists(configuration.MDBListUrls))
                 {
+                    if (!hasApiKey) continue;
                     if (string.IsNullOrWhiteSpace(list.Name) || list.ItemCount <= 0)
                     {
                         try { MDBListClient.GetListMetadata(list, apiKey, CancellationToken.None); }
@@ -1214,6 +1214,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                             if (matches.Count > 0)
                             {
                                 _metadataLanguageBridge.Schedule(matches);
+                                foreach (var match in matches) scheduledExternalIds.Add(match.Id);
                                 scheduled += matches.Count;
                             }
 
@@ -1234,6 +1235,7 @@ namespace SmartMediaDiscovery.ChannelPoC
 
                 foreach (var list in MDBListSeriesClient.ParseConfiguredLists(configuration.MDBListSeriesUrls))
                 {
+                    if (!hasApiKey) continue;
                     if (string.IsNullOrWhiteSpace(list.Name) || list.ItemCount <= 0)
                     {
                         try { MDBListSeriesClient.GetListMetadata(list, apiKey, CancellationToken.None); }
@@ -1275,6 +1277,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                             if (matches.Count > 0)
                             {
                                 _metadataLanguageBridge.Schedule(matches);
+                                foreach (var match in matches) scheduledExternalIds.Add(match.Id);
                                 scheduled += matches.Count;
                             }
 
@@ -1295,6 +1298,7 @@ namespace SmartMediaDiscovery.ChannelPoC
 
                 foreach (var list in MDBListMixedClient.ParseConfiguredLists(configuration.MDBListMixedUrls))
                 {
+                    if (!hasApiKey) continue;
                     if (string.IsNullOrWhiteSpace(list.Name) || list.ItemCount <= 0)
                     {
                         try { MDBListMixedClient.GetListMetadata(list, apiKey, CancellationToken.None); }
@@ -1379,6 +1383,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                             if (matches.Count > 0)
                             {
                                 _metadataLanguageBridge.Schedule(matches);
+                                foreach (var match in matches) scheduledExternalIds.Add(match.Id);
                                 scheduled += matches.Count;
                             }
 
@@ -1397,8 +1402,45 @@ namespace SmartMediaDiscovery.ChannelPoC
                     }
                 }
 
-                _logger.Info("SMD-METADATA-LANGUAGE: MDBList-Fallbacks nach Channelrefresh geladen | GespeicherteEintraege={0} | SprachrefreshEingeplant={1}",
-                    storedItems.Count, scheduled);
+                var fallbackOnly = new List<ChannelItemInfo>();
+                foreach (var item in storedItems)
+                {
+                    if (scheduledExternalIds.Contains(item.ExternalId)) continue;
+
+                    if (string.Equals(item.GetType().Name, "Movie", StringComparison.Ordinal))
+                    {
+                        fallbackOnly.Add(new ChannelItemInfo
+                        {
+                            Id = item.ExternalId,
+                            Name = item.Name,
+                            Overview = item.Overview,
+                            Type = ChannelItemType.Media,
+                            MediaType = ChannelMediaType.Video,
+                            ContentType = ChannelMediaContentType.Movie
+                        });
+                    }
+                    else if (string.Equals(item.GetType().Name, "Series", StringComparison.Ordinal))
+                    {
+                        fallbackOnly.Add(new ChannelItemInfo
+                        {
+                            Id = item.ExternalId,
+                            Name = item.Name,
+                            Overview = item.Overview,
+                            Type = ChannelItemType.Folder,
+                            FolderType = ChannelFolderType.Series,
+                            MediaType = ChannelMediaType.Video
+                        });
+                    }
+                }
+
+                if (fallbackOnly.Count > 0)
+                {
+                    _metadataLanguageBridge.Schedule(fallbackOnly);
+                    scheduled += fallbackOnly.Count;
+                }
+
+                _logger.Info("SMD-METADATA-LANGUAGE: MDBList-Fallbacks nach Channelrefresh geladen | GespeicherteEintraege={0} | MDBListFallbacks={1} | SprachrefreshEingeplant={2}",
+                    storedItems.Count, scheduledExternalIds.Count, scheduled);
             });
         }
 
