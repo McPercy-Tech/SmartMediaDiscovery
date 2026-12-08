@@ -60,7 +60,7 @@ Bei einem reinen SMD-Bugfix ist die Setup-Engine funktional weiterverwendbar, so
 1. **Schneller Entwicklungstest:** `Build-And-Install.ps1` baut Plugin/Gateway und installiert direkt in die lokale Emby-Installation. Dieser bestehende Weg bleibt für tägliche Tests erhalten.
 2. **SMD-Release-Paket:** `Build-ReleasePackage.ps1` baut Plugin/Gateway und erstellt nur `Release/SMD-Package.zip`.
 3. **Setup-Release:** `Build-Setup.ps1` baut `SMD-Setup.exe` und legt sie direkt im Projekt-Hauptverzeichnis ab. Eine alte Kopie in `Release` wird entfernt. `Build-ReleasePackage.ps1` erstellt `Release/SMD-Package.zip`; die Setup-EXE erkennt diesen Pfad automatisch. Für die Anwenderweitergabe werden beide Dateien nebeneinander kopiert.
-4. **Gesamtprüfung:** `Verify-Package.ps1`, `Test-SMD710.ps1` und `Test-SMDSetup.ps1` prüfen Projektstruktur, SMD-Portlogik und Setup-Quellstruktur. Diese statischen Prüfungen ersetzen keinen Windows-Build oder Emby-Laufzeittest.
+4. **Gesamtprüfung:** `Verify-Package.ps1`, `Test-SMD711.ps1` und `Test-SMDSetup.ps1` prüfen Projektstruktur, SMD-Portlogik und Setup-Quellstruktur. Diese statischen Prüfungen ersetzen keinen Windows-Build oder Emby-Laufzeittest.
 
 ## Paketstruktur
 
