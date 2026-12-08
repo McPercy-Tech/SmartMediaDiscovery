@@ -128,7 +128,7 @@ internal sealed class MainForm : Form
         };
         var version = new Label
         {
-            Text = "SETUP 0.4.1  |  SMD-PAKET 7.0.0.5",
+            Text = "SETUP 0.4.1  |  SMD-PAKET 7.0.0.10",
             Font = new Font("Segoe UI", 9F),
             ForeColor = TextMuted,
             AutoSize = true,
