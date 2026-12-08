@@ -3,10 +3,10 @@
     <TargetFramework>netstandard2.0</TargetFramework>
     <AssemblyName>SmartMediaDiscovery.ChannelPoC</AssemblyName>
     <RootNamespace>SmartMediaDiscovery.ChannelPoC</RootNamespace>
-    <Version>7.0.0.10</Version>
-    <AssemblyVersion>7.0.0.10</AssemblyVersion>
-    <FileVersion>7.0.0.10</FileVersion>
-    <InformationalVersion>7.0.0.10</InformationalVersion>
+    <Version>7.0.0.11</Version>
+    <AssemblyVersion>7.0.0.11</AssemblyVersion>
+    <FileVersion>7.0.0.11</FileVersion>
+    <InformationalVersion>7.0.0.11</InformationalVersion>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
