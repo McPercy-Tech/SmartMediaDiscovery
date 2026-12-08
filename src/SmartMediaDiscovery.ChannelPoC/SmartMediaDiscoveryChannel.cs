@@ -788,8 +788,10 @@ namespace SmartMediaDiscovery.ChannelPoC
                 var pageMovies = response.Results.Skip(skip).Take(requestedCount)
                     .Where(movie => movie != null && !string.IsNullOrWhiteSpace(movie.Title)).ToList();
                 var posterCount = pageMovies.Count(movie => !string.IsNullOrWhiteSpace(movie.ImageUrl));
-                _logger.Info("SMD-MDBLIST POSTER PAGE: Liste={0} | Filme={1} | PosterUrls={2} | OhnePosterUrl={3} | MDBListOverview=ignoriert | AppendToResponse=poster | Parser={4}",
-                    list.Name ?? list.Slug, pageMovies.Count, posterCount, pageMovies.Count - posterCount,
+                _logger.Info("SMD-MDBLIST PAGE: Liste={0} | Filme={1} | Fallbackbeschreibungen={2} | PosterUrls={3} | OhnePosterUrl={4} | AppendToResponse=poster,description | Parser={5}",
+                    list.Name ?? list.Slug, pageMovies.Count,
+                    pageMovies.Count(movie => !string.IsNullOrWhiteSpace(movie.Overview)),
+                    posterCount, pageMovies.Count - posterCount,
                     response.PosterExtractionDiagnostic ?? "keine Diagnose");
                 var items = pageMovies.Select(movie => CreateMovieItem(movie, presence, source, list.FolderKey)).ToList();
                 _metadataLanguageBridge.Schedule(items);
@@ -888,8 +890,10 @@ namespace SmartMediaDiscovery.ChannelPoC
                 var skip = startIndex % PageSize;
                 var pageSeries = response.Results.Skip(skip).Take(requestedCount)
                     .Where(series => series != null && !string.IsNullOrWhiteSpace(series.Title)).ToList();
-                _logger.Info("SMD-MDBLIST SERIES PAGE: Liste={0} | Serien={1} | PosterUrls={2} | PosterParser={3}",
-                    list.Name ?? list.Slug, pageSeries.Count, pageSeries.Count(x => !string.IsNullOrWhiteSpace(x.ImageUrl)),
+                _logger.Info("SMD-MDBLIST SERIES PAGE: Liste={0} | Serien={1} | Fallbackbeschreibungen={2} | PosterUrls={3} | Parser={4}",
+                    list.Name ?? list.Slug, pageSeries.Count,
+                    pageSeries.Count(x => !string.IsNullOrWhiteSpace(x.Overview)),
+                    pageSeries.Count(x => !string.IsNullOrWhiteSpace(x.ImageUrl)),
                     response.PosterExtractionDiagnostic ?? "keine Diagnose");
                 var items = pageSeries.Select(series => CreateSeriesItem(series, presence, list.FolderKey)).ToList();
                 _metadataLanguageBridge.Schedule(items);
@@ -1230,6 +1234,11 @@ namespace SmartMediaDiscovery.ChannelPoC
 
                 foreach (var list in MDBListSeriesClient.ParseConfiguredLists(configuration.MDBListSeriesUrls))
                 {
+                    if (string.IsNullOrWhiteSpace(list.Name) || list.ItemCount <= 0)
+                    {
+                        try { MDBListSeriesClient.GetListMetadata(list, apiKey, CancellationToken.None); }
+                        catch (Exception ex) { _logger.Warn("SMD-METADATA-LANGUAGE: MDBList-Serienlistenname konnte fuer Fallback-Zuordnung nicht geladen werden | Slug={0} | Fehler={1}", list.Slug, ex.Message); }
+                    }
                     var prefix = SeriesItemFolderPrefix + (list.FolderKey ?? string.Empty) + "-";
                     var targets = new HashSet<string>(storedSeriesIds.Where(id =>
                         id.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)), StringComparer.OrdinalIgnoreCase);
