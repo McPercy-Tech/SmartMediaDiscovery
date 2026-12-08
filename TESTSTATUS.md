@@ -33,4 +33,4 @@ Test-SMD710.ps1 prüft:
 6. Eine zweite Serienliste gleichen Namens von einem anderen Benutzer und eine gemischte MDBList-Liste stichprobenartig auf unverändertes Verhalten prüfen.
 7. Die bestehenden deutschen Film- und Serienbeschreibungen sowie Poster auf unverändertes Verhalten prüfen.
 
-Status: Quellcode und Regressionstest sind auf GitHub vorbereitet. Ein Windows-Build, Paket-Erstellung, Installation und Emby-Laufzeittest sind noch nicht ausgeführt. Vorhandene SMD-Package.zip und SMD-Setup.exe bleiben bis zur erfolgreichen Abnahme auf 7.0.0.5.
+Status: Quellcode und Regressionstest sind auf GitHub vorbereitet. Ein Windows-Build, die Erstellung des neuen SMD-Pakets, Installation und Emby-Laufzeittest sind noch nicht ausgeführt. Die eingecheckte SMD-Package.zip enthält noch 7.0.0.5. Die separat versionierte SMD-Setup.exe bleibt auf 0.4.1 und ist mit dem unveränderten Paketformat kompatibel; für diesen Bugfix ist kein neuer Setup-EXE-Build erforderlich.
