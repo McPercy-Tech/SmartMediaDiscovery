@@ -39,4 +39,4 @@
 7. Einen zweiten Emby-Neustart durchführen. Bereits lokalisierte Beschreibungen sollen bei unverändertem Text nicht unnötig erneut aktualisiert werden.
 8. Film-Beschreibungen, Poster, Radarr-/Sonarr-Bestand, E-Badge-Farben und andere MDBList-Funktionen stichprobenartig auf unverändertes Verhalten prüfen.
 
-Status: Quellcode, Versionsangaben und statische Regressionstests sind auf GitHub vorbereitet. Windows-Builds, Paket-Erstellung, Setup-Build, Update, Neustart-/Channel-Refresh-Laufzeittest und Emby-Abnahme sind noch nicht ausgeführt. Vorhandene Binärartefakte sind nicht automatisch auf 7.0.0.11 aktualisiert.
+Status: Quellcode, Versionsangaben und statische Regressionstests sind auf GitHub vorbereitet. Windows-Builds, Paket-Erstellung, Setup-Build, Update, Neustart-/Channel-Refresh-Laufzeittests und Emby-Abnahme sind noch nicht ausgeführt. Vorhandene Binärartefakte sind nicht automatisch auf 7.0.0.11 aktualisiert.
