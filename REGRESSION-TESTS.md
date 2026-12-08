@@ -1,4 +1,19 @@
-﻿# Regressionstests – Smart Media Discovery 7.0.0.10
+﻿# Regressionstests – Smart Media Discovery 7.0.0.11
+
+## 7.0.0.11 – Sprachrefresh nach automatischem Emby-Kanalrefresh
+
+- [ ] Emby vollständig beenden und neu starten; den automatisch gestarteten Channel-Refresh vollständig durchlaufen lassen.
+- [ ] Nach dem Channel-Refresh bleiben Serienbeschreibungen in mehreren reinen MDBList-Serienlisten in der bevorzugten Emby-Metadatensprache.
+- [ ] Dasselbe gilt für sämtliche Serien-Einträge in gemischten MDBList-Listen.
+- [ ] Im Emby-Log ist zu erkennen, dass SMD nach dem Channel-Refresh auf das Ende der automatischen Item-Metadatenläufe wartet, die gespeicherten Items erneut lädt und erst anschließend den Sprachmarker prüft.
+- [ ] Wenn die gespeicherte Overview gegenüber dem letzten SHA-256-Fingerprint abweicht, wird ein erneuter gezielter Emby-Metadatenrefresh gestartet.
+- [ ] Der Marker v4 enthält die bevorzugte Sprache und den Fingerprint der zuletzt erfolgreich gelieferten Overview.
+- [ ] Ein zweiter Neustart ohne Änderung der lokalisierten Beschreibung löst keinen unnötigen erneuten Metadatenrefresh für bereits aktuelle Items aus.
+- [ ] Alte Sprachmarker v3 werden einmalig nicht weiterverwendet; normale MDBList-Serien und gemischte Serien durchlaufen die neue Prüfung.
+- [ ] Poster, Film-Beschreibungen, E-Badge-Farben, Radarr-/Sonarr-Bestandslogik und nicht-MDBList-Quellen bleiben unverändert.
+- [ ] Channel-DataVersion 81, Artwork-URL-Revision 610, ImageEnhancer v21, MDBList-Sprachmarker v4, Gateway 0.9.0 und SMD Setup 0.4.1 bleiben unverändert.
+
+Abnahmehinweis: `Test-SMD711.ps1` prüft die statische Quelltextlogik. Nur der echte Emby-Neustart-/Channel-Refresh-Test auf dem Windows-Zielsystem bestätigt, dass die Beschreibungen im laufenden Betrieb dauerhaft lokalisiert bleiben.
 
 ## 7.0.0.10 – MDBList-Nullwerte und E-Badge-Farben
 
