@@ -287,7 +287,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                         : request.FallbackOverview;
                     item.PreferredMetadataLanguage = language;
                     item.Overview = null;
-                    item.DateLastRefreshed = default(DateTime);
+                    item.DateLastRefreshed = default(DateTimeOffset);
                     var parent = _libraryManager.GetItemById(item.ParentId);
 
                     var refreshOptions = new MetadataRefreshOptions(_fileSystem)
