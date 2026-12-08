@@ -279,7 +279,7 @@ namespace SmartMediaDiscovery.ChannelPoC
             if (string.IsNullOrWhiteSpace(list.Name))
                 GetListMetadata(list, apiKey, cancellationToken);
             offset = Math.Max(0, offset);
-            var cacheKey = (list.CanonicalUrl ?? (list.Username + "/" + list.Slug)) + "/movie/poster-only-v1/" + offset.ToString(CultureInfo.InvariantCulture);
+            var cacheKey = (list.CanonicalUrl ?? (list.Username + "/" + list.Slug)) + "/movie/poster-description-v4/" + offset.ToString(CultureInfo.InvariantCulture);
             CacheEntry cached;
             lock (CacheLock)
             {
@@ -295,7 +295,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                       "&limit=" + PageSize.ToString(CultureInfo.InvariantCulture) +
                       "&offset=" + offset.ToString(CultureInfo.InvariantCulture) +
                       (list.IsOfficial ? "&mediatype=movie" : string.Empty) +
-                      "&append_to_response=poster";
+                      "&append_to_response=poster,description";
             var request = (HttpWebRequest)WebRequest.Create(url);
             request.Method = "GET";
             request.Accept = "application/json";
@@ -347,9 +347,9 @@ namespace SmartMediaDiscovery.ChannelPoC
                         {
                             Title = raw.Title.Trim(),
                             Year = raw.ReleaseYear > 0 ? (int?)raw.ReleaseYear : null,
-                            // MDBList list descriptions are not requested in a defined
-                            // user language. Leave movie Overview empty for Emby's providers.
-                            Overview = null,
+                            // MDBList supplies an immediate fallback; the channel bridge
+                            // subsequently asks Emby's providers for the preferred language.
+                            Overview = string.IsNullOrWhiteSpace(raw.Description) ? raw.Overview : raw.Description,
                             ImageUrl = posterUrl,
                             Ids = new DiscoveryMovieIds { Imdb = imdb, Tmdb = tmdb, Trakt = 0 },
                             SourceId = tmdb.HasValue ? "tmdb-" + tmdb.Value.ToString(CultureInfo.InvariantCulture) :
@@ -368,7 +368,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                 {
                     Results = movies,
                     TotalResults = total,
-                    PosterExtractionDiagnostic = posterExtractionDiagnostic + " | MDBList-Film-Overview=bewusst_nicht_übernommen"
+                    PosterExtractionDiagnostic = posterExtractionDiagnostic + " | MDBList-Film-Overview=" + movies.Count(x => !string.IsNullOrWhiteSpace(x.Overview)).ToString(CultureInfo.InvariantCulture)
                 };
                 lock (CacheLock)
                     PageCache[cacheKey] = new CacheEntry { Response = result, ExpiresUtc = DateTime.UtcNow.Add(CacheDuration) };
@@ -520,6 +520,8 @@ namespace SmartMediaDiscovery.ChannelPoC
             [DataMember(Name = "imdb_id")] public string ImdbId { get; set; }
             [DataMember(Name = "tmdb_id")] public int? TmdbId { get; set; }
             [DataMember(Name = "release_year")] public int ReleaseYear { get; set; }
+            [DataMember(Name = "overview")] public string Overview { get; set; }
+            [DataMember(Name = "description")] public string Description { get; set; }
             // Poster artwork is extracted from the raw JSON separately. This keeps
             // the list contract tolerant of either a string or nested poster object.
             [DataMember(Name = "ids")] public MDBListMovieIds Ids { get; set; }
