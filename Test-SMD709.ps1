@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $Root = $PSScriptRoot
 $Passed = 0
 $Failed = 0
