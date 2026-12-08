@@ -16,6 +16,7 @@ using MediaBrowser.Model.Drawing;
 using MediaBrowser.Model.Entities;
 using MediaBrowser.Model.IO;
 using MediaBrowser.Model.Logging;
+using MediaBrowser.Model.Tasks;
 
 namespace SmartMediaDiscovery.ChannelPoC
 {
@@ -84,13 +85,14 @@ namespace SmartMediaDiscovery.ChannelPoC
             IProviderManager providerManager,
             IServerConfigurationManager serverConfigurationManager,
             IApplicationPaths applicationPaths,
-            IFileSystem fileSystem)
+            IFileSystem fileSystem,
+            ITaskManager taskManager)
         {
             _libraryManager = libraryManager ?? throw new ArgumentNullException(nameof(libraryManager));
             _logger = (logManager ?? throw new ArgumentNullException(nameof(logManager))).GetLogger("SmartMediaDiscovery.ChannelPoC");
             _metadataLanguageBridge = new SmdChannelMetadataLanguageBridge(
                 _libraryManager, providerManager, serverConfigurationManager,
-                applicationPaths, fileSystem, _logger);
+                applicationPaths, fileSystem, taskManager, _logger);
         }
 
         public string Name => "Smart Media Discovery";
