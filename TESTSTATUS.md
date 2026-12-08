@@ -8,9 +8,9 @@
 
 - Emby LibraryManager überspringt seine ItemAdded-/ItemUpdated-Ereignisse für SourceType.Channel. Der Sprachrefresh hängt deshalb nicht mehr an solchen Events.
 - Die drei MDBList-Seitenpfade rufen SmdChannelMetadataLanguageBridge.Schedule(items) direkt auf: normale Filmlisten, normale Serienlisten und gemischte Listen.
-- Der Bridge-Helfer sucht die gespeicherten Kanalitems über ihre ExternalId und ChannelId. Er wartet danach, bis Embys erster automatischer Metadatenrefresh nicht mehr queued oder aktiv ist.
+- Der Bridge-Helfer sucht die gespeicherten Kanalitems über den SmdMDBList-ProviderId-Marker und ihre ExternalId. Er wartet danach, bis Embys erster automatischer Metadatenrefresh nicht mehr queued oder aktiv ist. Für Queue und Fortschritt wird die interne numerische ID über ILibraryManager.GetInternalId aus der BaseItem-Guid ermittelt.
 - Auf derselben gespeicherten BaseItem-Instanz setzt SMD PreferredMetadataLanguage aus Embys PreferredMetadataLanguage, ersatzweise UICulture. Da die Eigenschaft nicht dauerhaft serialisiert wird, erfolgt der Aufruf direkt über IProviderManager.RefreshFullItem(item, ...) und nicht über eine neue ID-basierte Queue.
-- Vor diesem Refresh werden Overview geleert und DateLastRefreshed zurückgesetzt. Die Optionen lauten MetadataRefreshMode.FullRefresh, ImageRefreshMode.None, ReplaceAllMetadata=false, ForceSave=true.
+- Vor diesem Refresh werden Overview geleert und DateLastRefreshed zurückgesetzt; die Änderung wird mit ILibraryManager.UpdateItem(item, parent, ItemUpdateType.MetadataEdit) gespeichert. Die Optionen lauten MetadataRefreshMode.FullRefresh, ImageRefreshMode.ValidationOnly, ReplaceAllMetadata=false, ForceSave=true. ValidationOnly unterbindet den Abruf entfernter Bildanbieter.
 - Der Refresh lässt die vorhandenen Bilder unangetastet und ersetzt keine bestehenden Metadatenfelder, die der neue Provider nicht liefert. Er soll die leere Overview über die konfigurierten TMDb-/TVDb-Anbieter in der gewählten Sprache neu befüllen.
 - Der Marker smd-mdblist-language-refresh-v2 wird erst nach abgeschlossenem Refresh im Emby-ProgramData pro Item und Sprache geschrieben. Bei Änderung der bevorzugten Sprache entsteht ein eigener Marker.
 - Normale MDBList-Filme und -Serien sowie gemischte MDBList-Einträge übernehmen keine fremdsprachigen Beschreibungen mehr. Sie fordern nur Poster an und überlassen Inhaltsangaben Emby.
@@ -33,7 +33,7 @@ Test-SMD709.ps1 prüft:
 - direkte Planung des Sprachrefreshs aus allen drei MDBList-Pfaden
 - Übernahme von Embys bevorzugter Metadatensprache und direkter Refresh derselben gespeicherten Item-Instanz
 - Warteprüfung über Embys Refresh-Queue und laufenden Refresh-Fortschritt
-- vollständigen Metadatenrefresh ohne Bildrefresh und ohne globales Ersetzen aller Felder
+- vollständigen Metadatenrefresh mit ImageRefreshMode.ValidationOnly, ohne Abruf entfernter Bildanbieter und ohne globales Ersetzen aller Felder
 - einmaligen Sprachmarker pro Item/Sprache
 - poster-only-Abfragen für normale Filme, normale Serien und gemischte MDBList-Listen
 - unveränderte Cache-, Artwork-, Gateway- und Installer-Kennungen
