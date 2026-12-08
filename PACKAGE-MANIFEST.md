@@ -1,13 +1,13 @@
 ﻿# Paketmanifest – Smart Media Discovery 7.0.0.5
 
-> **Aktueller Quellstand auf `main`: 7.0.0.8 (noch nicht als Binärpaket veröffentlicht).** Die weiter unten beschriebene `Release/SMD-Package.zip` und `SMD-Setup.exe` sind weiterhin die zuletzt erzeugten Artefakte von 7.0.0.5. Nach Build und Zielsystemtests muss das Release-Paket neu erstellt und die Manifest-/Release-Angaben aktualisiert werden.
+> **Aktueller Quellstand auf `main`: 7.0.0.9 (noch nicht als Binärpaket veröffentlicht).** Die weiter unten beschriebene `Release/SMD-Package.zip` und `SMD-Setup.exe` sind weiterhin die zuletzt erzeugten Artefakte von 7.0.0.5. Nach Build und Zielsystemtests muss das Release-Paket neu erstellt und die Manifest-/Release-Angaben aktualisiert werden.
 
 - Paketversion: `7.0.0.5`
 - Plugin-Assembly: `SmartMediaDiscovery.ChannelPoC.dll`, Version `7.0.0.5`
 - Setup-interne Version: `0.4.1` (eigenständige Windows-x64-Anwendung)
 - Channel-DataVersion: `81` (unverändert, kein Cache-Reset)
 - Artwork-URL-Revision: `610` (unverändert)
-- Metadatenmarker: `v48` für übrige Filmquellen (unverändert); zusätzlicher MDBList-Metadatenmarker: `metadata-refresh-mdblist-v2`
+- Metadatenmarker: `v48` für übrige Filmquellen; MDBList-Filmmarker `metadata-refresh-mdblist-v2`; MDBList-Sprachmarker `smd-mdblist-language-refresh-v1`
 - ImageEnhancer-Cachekennung: `v20` (unverändert)
 - Gateway: `SMD.SearchGateway`, Version `0.9.0` (unveränderter Begleitprozess)
 - Zielsystem: Emby Server `4.10.x`, Windows x64
@@ -20,20 +20,29 @@
 - `Test-SMD705.ps1`: historische statische Prüfung des 7.0.0.5-Stands (read-only)
 - `Test-SMD706.ps1`: historische statische Regressionprüfung der MDBList-Filmbeschreibungen und Versionierung (read-only)
 - `Test-SMD707.ps1`: historische statische Prüfung des Zwischenstands 7.0.0.7 (read-only)
-- `Test-SMD708.ps1`: aktuelle statische Regressionprüfung der sprachrichtigen MDBList-Film-Overview-Übergabe (read-only)
+- `Test-SMD708.ps1`: historische statische Prüfung des Zwischenstands 7.0.0.8 (read-only)
+- `Test-SMD709.ps1`: aktuelle statische Regressionprüfung der Emby-Sprachweitergabe und poster-only-MDBList-Pfade (read-only)
 - `Test-SMD705-Endpoint.ps1`: Liveprüfung von Gateway-Health und 20 Artwork-Endpunkten
 - `Verify-Package.ps1`: prüft Vollständigkeit, Windows-PowerShell-5.1-Kodierung, Versionen, Firewall-/Konfigurationsdialoge und Rechtstexte
 
-## 7.0.0.8 – Sprachrichtige MDBList-Film-Inhaltsangaben
+## 7.0.0.9 – Deutsche MDBList-Metadaten für Filme und Serien
 
-- Aktueller Quellstand auf `main`: 7.0.0.8; noch nicht als Binärpaket veröffentlicht.
-- Normale MDBList-Filmlisten fordern nur Poster an und übernehmen keine MDBList-Beschreibungen.
-- Gemischte Listen behalten Serienbeschreibungen bei, ignorieren MDBList-Beschreibungen für Filme.
-- Film-Overview bleibt leer und ungesperrt, damit Emby seine konfigurierten Metadatenanbieter in der eingestellten Sprache verwenden kann.
-- Ein neuer Marker `metadata-refresh-mdblist-v2` fordert listenbezogene MDBList-Filme einmalig erneut zur Metadatenaktualisierung an.
-- Andere Filmquellen behalten `v48`; Channel-DataVersion 81, Artwork-Revision 610, ImageEnhancer v20, Gateway 0.9.0 und Setup 0.4.1 bleiben unverändert.
-- `Test-SMD708.ps1` deckt die Sprachkorrektur und Versionierung ab.
+- Aktueller Quellstand auf `main`: 7.0.0.9; noch nicht als Binärpaket veröffentlicht.
+- Neuer `SmdChannelMetadataLanguageBridge` überträgt Embys `PreferredMetadataLanguage` bzw. `UICulture` vor dem Metadatenlauf auf MDBList-Kanaleinträge.
+- Bestehende MDBList-Filme und -Serien werden pro Item/Sprache einmalig zurückgesetzt (`Overview = null`, `DateLastRefreshed = default)); der normale Emby-Metadatenrefresh wird dadurch erneut ausgelöst.
+- Normale Serien- und gemischte MDBList-Listen fordern nur Poster an; keine fremdsprachigen MDBList-Film- oder Serienbeschreibungen werden übernommen.
+- Neue Provider-Kennung `SmdMDBList`; bestehende IDs bleiben stabil.
+- Channel-DataVersion 81, Artwork-Revision 610, ImageEnhancer v20, Gateway 0.9.0 und Setup 0.4.1 bleiben unverändert.
+- Separater bekannter Serienlistenfehler bleibt offen und ist nicht Bestandteil dieser Sprachkorrektur.
+- `Test-SMD709.ps1` deckt die Sprachweitergabe und die veränderten MDBList-Pfade ab.
 - Die vorhandenen Binärartefakte bleiben auf 7.0.0.5, bis ein neuer Windows-Build und Emby-Laufzeittest erfolgreich geprüft wurden.
+
+## 7.0.0.8 – Sprachrichtige MDBList-Film-Inhaltsangaben über Emby (unzureichender Zwischenstand)
+
+- Der Zwischenstand 7.0.0.8 ließ Film-Overviews leer, übergab aber die Server-Metadatensprache nicht ausdrücklich an Emby-Kanaleinträge.
+- Dadurch blieben Film-Inhaltsangaben leer; Serienbeschreibungen wurden weiterhin aus MDBList bezogen und waren bei den Stichproben englisch.
+- Dieser Ansatz wurde in 7.0.0.9 durch den Sprach-Bridge und poster-only-Abfragen für Film- und Serienlisten korrigiert.
+- Die Binärartefakte blieben auf 7.0.0.5.
 
 ## 7.0.0.7 – MDBList-Film-Item-IDs und erste Beschreibungsübernahme
 
