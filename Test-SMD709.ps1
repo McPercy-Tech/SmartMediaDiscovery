@@ -29,6 +29,7 @@ try {
     $project = Read-Source 'src\SmartMediaDiscovery.ChannelPoC\SmartMediaDiscovery.ChannelPoC.csproj'
     $installer = Read-Source 'Build-And-Install.ps1'
     $releaseBuilder = Read-Source 'Build-ReleasePackage.ps1'
+    $movieClient = Read-Source 'src\SmartMediaDiscovery.ChannelPoC\MDBListClient.cs'
     $seriesClient = Read-Source 'src\SmartMediaDiscovery.ChannelPoC\MDBListSeriesClient.cs'
     $mixedClient = Read-Source 'src\SmartMediaDiscovery.ChannelPoC\MDBListMixedClient.cs'
     $channel = Read-Source 'src\SmartMediaDiscovery.ChannelPoC\SmartMediaDiscoveryChannel.cs'
@@ -39,6 +40,7 @@ try {
         $packageVersion -eq '7.0.0.9' -and
         $version.Contains('Plugin Assembly 7.0.0.9') -and
         $version.Contains('Paketstand 7.0.0.9') -and
+        $version.Contains('MDBList-Sprachmarker v2') -and
         $project.Contains('<Version>7.0.0.9</Version>') -and
         $project.Contains('<AssemblyVersion>7.0.0.9</AssemblyVersion>') -and
         $project.Contains('<FileVersion>7.0.0.9</FileVersion>') -and
@@ -47,55 +49,76 @@ try {
         $installer.Contains('$PluginAssemblyVersion = ''7.0.0.9''') -and
         $releaseBuilder.Contains('$ProductVersion = ''7.0.0.9''') -and
         $releaseBuilder.Contains('$PluginAssemblyVersion = ''7.0.0.9''')
-    ) 'Paket, Projekt, Assembly und beide Buildwege verwenden 7.0.0.9'
+    ) 'Paket, Projekt, Assembly, Marker und beide Buildwege verwenden 7.0.0.9'
 
-    Check 'Emby-Server-Metadatensprache wird für MDBList-Kanaleinträge übernommen' (
-        $bridge.Contains('IServerConfigurationManager') -and
+    Check 'Emby-Metadatensprache wird aus der Serverkonfiguration gelesen' (
         $bridge.Contains('configuration.PreferredMetadataLanguage') -and
         $bridge.Contains('configuration.UICulture') -and
         $bridge.Contains('item.PreferredMetadataLanguage = language;') -and
-        $bridge.Contains('_libraryManager.ItemAdding += OnItemAdding;') -and
-        $bridge.Contains('_libraryManager.ItemUpdated += OnItemUpdated;')
-    ) 'Neue und bestehende Kanaleinträge erhalten die globale bevorzugte Metadatensprache'
+        $bridge.Contains('RefreshFullItem(item, refreshOptions, CancellationToken.None)')
+    ) 'Server-PreferredMetadataLanguage, mit UICulture als Rückfall, wird beim direkten Emby-Refresh verwendet'
 
-    Check 'Bestehende englische MDBList-Inhaltsangaben werden einmalig erneuert' (
+    Check 'Der Sprachrefresh hängt nicht an Bibliotheksereignissen' (
+        -not $bridge.Contains('ItemAdding +=') -and
+        -not $bridge.Contains('ItemUpdated +=') -and
+        $bridge.Contains('public void Schedule(IEnumerable<ChannelItemInfo> channelItems)') -and
+        $bridge.Contains('candidate.ChannelId != Guid.Empty') -and
+        $bridge.Contains('candidate.ExternalId, request.ExternalId')
+    ) 'SMD plant den Refresh selbst und findet die persistierten Channel-Items über ihre ExternalId'
+
+    Check 'Der Refresh wartet auf Embys ersten Kanal-Metadatenlauf' (
+        $bridge.Contains('GetRefreshQueue().ContainsKey(item.Id)') -and
+        $bridge.Contains('GetRefreshProgress(item.Id).HasValue') -and
+        $bridge.Contains('WaitForEmbyRefreshIdleAsync(item)')
+    ) 'Der gezielte Sprachrefresh läuft erst nach Abschluss der bereits eingereihten Emby-Aktualisierung'
+
+    Check 'Der gezielte Refresh erzwingt Metadaten, aber keine Bildaktualisierung' (
+        $bridge.Contains('MetadataRefreshMode = MetadataRefreshMode.FullRefresh') -and
+        $bridge.Contains('ImageRefreshMode = MetadataRefreshMode.None') -and
+        $bridge.Contains('ReplaceAllMetadata = false') -and
+        $bridge.Contains('ForceSave = true') -and
         $bridge.Contains('item.Overview = null;') -and
-        $bridge.Contains('item.DateLastRefreshed = default(DateTime);') -and
-        $bridge.Contains('item.UpdateToRepository(ItemUpdateType.MetadataEdit, CancellationToken.None);') -and
-        $bridge.Contains('smd-mdblist-language-refresh-v1') -and
-        $bridge.Contains('File.Exists(markerPath)')
-    ) 'Overview wird geleert, DateLastRefreshed zurückgesetzt und Embys normaler Metadatenlauf neu ausgelöst'
+        $bridge.Contains('item.UpdateToRepository(ItemUpdateType.MetadataEdit, CancellationToken.None);')
+    ) 'Nur Inhalts-/Metadaten werden neu bezogen; Poster bleiben unangetastet und SMD-ProviderIds bleiben erhalten'
 
-    Check 'Der Sprach-Bridge sind nur SMD-MDBList-Filme und MDBList-Serien zugeordnet' (
-        $bridge.Contains('item.ChannelId == Guid.Empty') -and
-        $bridge.Contains('item.ExternalId.StartsWith("mdblist-"') -and
-        $bridge.Contains('SmdSeriesDiscovery') -and
-        $bridge.Contains('smd-series-v2-sonarr-search-') -and
-        $channel.Contains('providerIds["SmdMDBList"] = "1";')
-    ) 'Andere Filmquellen bleiben unangetastet; Sonarr-Suchergebnisse behalten ihren separaten Pfad'
+    Check 'Der Refresh ist pro Item und Sprache einmalig markiert' (
+        $bridge.Contains('smd-mdblist-language-refresh-v2') -and
+        $bridge.Contains('GetMarkerPath(item, language)') -and
+        $bridge.Contains('File.Exists(markerPath)') -and
+        $bridge.Contains('File.WriteAllText(markerPath, language)')
+    ) 'Ein persistenter ProgramData-Marker verhindert wiederholte Vollrefreshs bei jedem Listenaufruf'
 
-    Check 'Normale MDBList-Serienlisten importieren keine Beschreibungen mehr' (
+    Check 'Alle drei MDBList-Pfade planen den Sprachrefresh' (
+        ([regex]::Matches($channel, '_metadataLanguageBridge\.Schedule\(items\);')).Count -eq 3
+    ) 'Normale Filmlisten, normale Serienlisten und gemischte Listen sind abgedeckt'
+
+    Check 'Normale Film-MDBList fordert nur Poster an' (
+        $movieClient.Contains('/movie/poster-only-v1/') -and
+        $movieClient.Contains('&append_to_response=poster') -and
+        -not $movieClient.Contains('&append_to_response=poster,description') -and
+        $movieClient.Contains('Overview = null,')
+    ) 'MDBList-Filmbeschreibungen werden nicht als sprachuneindeutiger Text übernommen'
+
+    Check 'Normale Serien-MDBList fordert nur Poster an' (
         $seriesClient.Contains('/show/poster-only-v1/') -and
         $seriesClient.Contains('&append_to_response=poster') -and
         -not $seriesClient.Contains('&append_to_response=poster,description') -and
-        $seriesClient.Contains('Overview = null,') -and
-        $seriesClient.Contains('Serien-Overview=bewusst_ignoriert')
-    ) 'Es werden nur Serienkennung und Poster übernommen; keine englische MDBList-Beschreibung'
+        $seriesClient.Contains('Overview = null,')
+    ) 'Auch Serienbeschreibungen aus MDBList werden nicht ungeprüft übernommen'
 
-    Check 'Gemischte MDBList-Listen importieren keine Film- oder Serienbeschreibungen mehr' (
+    Check 'Gemischte MDBList fordert nur Poster für beide Medientypen an' (
         $mixedClient.Contains('/unified-array/poster-only-v2/') -and
         $mixedClient.Contains('&unified=true&append_to_response=poster') -and
         -not $mixedClient.Contains('&unified=true&append_to_response=poster,description') -and
         $mixedClient.Contains('Overview = null,') -and
-        $mixedClient.Contains('Film-Overview=bewusst_ignoriert') -and
         $mixedClient.Contains('Serien-Overview=bewusst_ignoriert')
-    ) 'Gemischte Listen liefern nur Medientyp, IDs, Rangfolge und Poster'
+    ) 'Gemischte Listen importieren keine Film- oder Serienbeschreibungen aus MDBList'
 
-    Check 'Film- und Serien-Overview bleiben nur für MDBList leer' (
+    Check 'Nicht-MDBList-Quellen behalten ihre bisherige Beschreibung' (
         $channel.Contains('Overview = isMDBListSource || string.IsNullOrWhiteSpace(movie.Overview) ? null : movie.Overview,') -and
         $channel.Contains('Overview = isMDBListSeriesItem || string.IsNullOrWhiteSpace(series.Overview) ? null : series.Overview,') -and
         $channel.Contains('if (hasMDBListFolderKey) providerIds["SmdMDBList"] = "1";')
-    ) 'Nicht-MDBList-Filmquellen und Sonarr-Suchergebnisse behalten ihr bisheriges Verhalten'
+    ) 'Die Änderung beschränkt sich auf MDBList; Sonarr-Suchergebnisse und andere Filmquellen bleiben bestehen'
 
     Check 'Channel- und Artwork-Kennungen bleiben unverändert' (
         $version.Contains('Channel-DataVersion 81') -and
@@ -115,7 +138,7 @@ try {
     Check 'Changelog dokumentiert 7.0.0.9 und den offenen Serienlistenfehler' (
         $changelog.Contains('## 7.0.0.9 – Deutsche MDBList-Metadaten für Filme und Serien') -and
         $changelog.Contains('Test-SMD709.ps1') -and
-        $changelog.Contains('fehlerhafte MDBList-Serienlistenfall') 
+        $changelog.Contains('fehlerhafte MDBList-Serienlistenfall')
     ) 'Sprachkorrektur und separater offener Serienlistenpunkt sind dokumentiert'
 }
 catch {
