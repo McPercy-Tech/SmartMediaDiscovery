@@ -135,9 +135,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                 var requests = new List<PendingItem>();
                 foreach (var item in GetDiscoveryItems())
                 {
-                    if (item == null || item.ProviderIds == null ||
-                        !item.ProviderIds.ContainsKey("SmdMDBList") ||
-                        string.IsNullOrWhiteSpace(item.ExternalId))
+                    if (!IsMDBListItem(item) || string.IsNullOrWhiteSpace(item.ExternalId))
                         continue;
 
                     var itemType = item.GetType().Name;
@@ -225,8 +223,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                 {
                     var item = inventory.FirstOrDefault(candidate =>
                         candidate != null &&
-                        candidate.ProviderIds != null &&
-                        candidate.ProviderIds.ContainsKey("SmdMDBList") &&
+                        IsMDBListItem(candidate) &&
                         string.Equals(candidate.GetType().Name, request.ItemType, StringComparison.Ordinal) &&
                         string.Equals(candidate.ExternalId, request.ExternalId, StringComparison.OrdinalIgnoreCase));
 
@@ -277,8 +274,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                     // must be set on the exact instance passed to RefreshFullItem.
                     var persistedItem = _libraryManager.GetItemById(item.Id);
                     if (persistedItem == null ||
-                        persistedItem.ProviderIds == null ||
-                        !persistedItem.ProviderIds.ContainsKey("SmdMDBList") ||
+                        !IsMDBListItem(persistedItem) ||
                         !string.Equals(persistedItem.ExternalId, request.ExternalId, StringComparison.OrdinalIgnoreCase))
                     {
                         _logger.Warn("SMD-METADATA-LANGUAGE: Kanalitem ist nach dem ersten Refresh nicht mehr verfügbar | ExternalId={0}", request.ExternalId);
@@ -374,6 +370,32 @@ namespace SmartMediaDiscovery.ChannelPoC
 
                 await Task.Delay(300).ConfigureAwait(false);
             }
+            return false;
+        }
+
+        private bool IsMDBListItem(BaseItem item)
+        {
+            if (item == null || item.ProviderIds == null || string.IsNullOrWhiteSpace(item.ExternalId))
+                return false;
+
+            if (string.Equals(GetProviderId(item, "SmdMDBList"), "1", StringComparison.Ordinal))
+                return true;
+
+            // Compatibility with MDBList items created by the original 7.0.0.5 package,
+            // before the explicit SmdMDBList marker and list-scoped movie IDs were added.
+            if (string.Equals(item.GetType().Name, "Movie", StringComparison.Ordinal) &&
+                string.Equals(GetProviderId(item, "SmdDiscovery"), "1", StringComparison.Ordinal) &&
+                item.ExternalId.StartsWith("mdblist", StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            // Series channel IDs were already list-scoped in 7.0.0.5. Use the existing
+            // series marker but exclude the separate Sonarr-search result folder.
+            if (string.Equals(item.GetType().Name, "Series", StringComparison.Ordinal) &&
+                string.Equals(GetProviderId(item, "SmdSeriesDiscovery"), "1", StringComparison.Ordinal) &&
+                item.ExternalId.StartsWith("smd-series-v2-", StringComparison.OrdinalIgnoreCase) &&
+                !item.ExternalId.StartsWith("smd-series-v2-sonarr-search-", StringComparison.OrdinalIgnoreCase))
+                return true;
+
             return false;
         }
 
