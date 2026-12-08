@@ -216,7 +216,7 @@ $CacheStoreText = Get-Content -LiteralPath (Join-Path $Root 'src\SmartMediaDisco
 if ($VersionFileText -notmatch 'Plugin Assembly 7\.0\.0\.10' -or $VersionFileText -notmatch 'Channel-DataVersion 81' -or $VersionFileText -notmatch 'Artwork-URL-Revision 610' -or $ArtworkUrlText -notmatch 'UrlRevision = "610"' -or $CacheStoreText -notmatch '_dataVersion = 81') {
     throw 'VERSION.txt, Channel-DataVersion oder Artwork-URL-Revision passen nicht zu 7.0.0.10.'
 }
-Write-Host 'OK:    Paket-, Assembly-, Installer- und Cache-Version 7.0.0.10 sind konsistent.' -ForegroundColor Green
+Write-Host 'OK:    Paket-, Plugin-Assembly-, Buildskript- und Cache-Version 7.0.0.10 sind konsistent.' -ForegroundColor Green
 $CurrentTestText = Get-Content -LiteralPath (Join-Path $Root 'Test-SMD710.ps1') -Raw
 $CurrentEndpointText = Get-Content -LiteralPath (Join-Path $Root 'Test-SMD705-Endpoint.ps1') -Raw
 $TechDocText = Get-Content -LiteralPath (Join-Path $Root 'Docs\06-Technische-Hinweise.md') -Raw
@@ -233,6 +233,7 @@ $UninstallText = Get-Content -LiteralPath (Join-Path $Root 'setup\SMD.Setup\Unin
 if ($LicenseText -notmatch 'nicht-kommerziell' -or $LicenseText -notmatch 'Verkauf' -or $LicenseText -notmatch 'kostenlos') { throw 'SMD-Lizenzbedingungen sind nicht vollständig beschrieben.' }
 if ($NoticesText -notmatch 'SkiaSharp 2.88.9' -or $NoticesText -notmatch 'Yarp.ReverseProxy 2.3.0' -or $NoticesText -notmatch 'System.Memory 4.6.3' -or $NoticesText -notmatch 'BSD 3-Clause') { throw 'Drittanbieter-Hinweise sind unvollständig.' }
 if ($SetupProjectText -notmatch '<Version>0\.4\.1</Version>' -or $MainFormText -notmatch 'SETUP 0\.4\.1') { throw 'Setup-interne Version muss 0.4.1 sein.' }
+if ($MainFormText -notmatch 'SMD-PAKET 7\.0\.0\.10' -or $InstallerEngineText -notmatch 'ProductVersion = "7\.0\.0\.10"') { throw 'Setup-Anzeige und Deinstallations-Fallback müssen auf SMD-Paket 7.0.0.10 stehen.' }
 if ($PackageValidatorText -notmatch 'RequiredRootFiles' -or $PackageValidatorText -notmatch 'ThirdPartyNotices/dotnet/LICENSE.txt' -or $PackageValidatorText -notmatch 'ThirdPartyNotices/dotnet/ThirdPartyNotices.txt') { throw 'Paketprüfung verlangt die Lizenz- und .NET-Hinweise im SMD-Paket nicht.' }
 if ($InstallerEngineText -notmatch 'ShouldReplaceSharedDependency' -or $InstallerEngineText -notmatch 'EnsureFileCanBeReplaced' -or $InstallerEngineText -notmatch 'CopyFileAtomically' -or $InstallerEngineText -notmatch 'File.Replace\(temporaryPath, destination' -or $InstallerEngineText -notmatch 'nativeSkiaMutationStarted = true;') { throw 'Update-/Rollback-Schutz für gesperrte Skia-DLLs fehlt.' }
 if ($PackageManifestModelText -notmatch 'PackageManifest\? Manifest = null' -or $PackageValidatorText -notmatch 'manifest\);' -or $InstallerEngineText -notmatch 'validation\.Manifest') { throw 'PackageValidationResult muss das validierte Manifest an die Installationsengine weitergeben.' }
