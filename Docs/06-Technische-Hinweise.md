@@ -8,9 +8,9 @@ Der Gateway wird vom Plugin während der Emby-Laufzeit gestartet und beim Beende
 
 ## 2. Systemvoraussetzungen
 
-SMD 7.0.0.10 ist für Emby Server 4.10.x unter Windows 64 Bit ausgelegt. Für den direkten Entwickler-Build über `Build-And-Install.ps1` und die Release-Erstellung wird Windows x64 sowie .NET SDK 10 oder neuer benötigt.
+SMD 7.0.0.11 ist für Emby Server 4.10.x unter Windows 64 Bit ausgelegt. Für den direkten Entwickler-Build über `Build-And-Install.ps1` und die Release-Erstellung wird Windows x64 sowie .NET SDK 10 oder neuer benötigt.
 
-Das Quell-ZIP enthält keine vorgebaute Plugin-DLL, Gateway-EXE oder Setup-EXE. Das eigenständige SMD Setup 0.4.1 ist als Quellprojekt enthalten und wird separat mit `Build-Setup.ps1` erstellt. Die Setup-Anwendung ist self-contained und benötigt beim Anwender weder .NET SDK noch zusätzliche .NET-Runtime oder PowerShell. Sie bietet Installieren, Aktualisieren, Reparieren und Deinstallieren. Produkt-/Paket- und Plugin-Assemblyversion lauten 7.0.0.10.
+Das Quell-ZIP enthält keine vorgebaute Plugin-DLL, Gateway-EXE oder Setup-EXE. Das eigenständige SMD Setup 0.4.1 ist als Quellprojekt enthalten und wird separat mit `Build-Setup.ps1` erstellt. Die Setup-Anwendung ist self-contained und benötigt beim Anwender weder .NET SDK noch zusätzliche .NET-Runtime oder PowerShell. Sie bietet Installieren, Aktualisieren, Reparieren und Deinstallieren. Produkt-/Paket- und Plugin-Assemblyversion lauten 7.0.0.11.
 
 ## 3. API-Schlüssel beschaffen
 
@@ -85,10 +85,10 @@ Offizielle Hinweise:
 Set-ExecutionPolicy -Scope Process Bypass -Force; .\Verify-Package.ps1
 ```
 
-5. Statische SMD-7.0.0.10-Port-/Quelltextprüfung durchführen:
+5. Statische SMD-7.0.0.11-Port-/Quelltextprüfung durchführen:
 
 ```powershell
-Set-ExecutionPolicy -Scope Process Bypass -Force; .\Test-SMD710.ps1
+Set-ExecutionPolicy -Scope Process Bypass -Force; .\Test-SMD711.ps1
 ```
 
 6. Build und Installation starten:
@@ -99,7 +99,7 @@ Set-ExecutionPolicy -Scope Process Bypass -Force; .\Build-And-Install.ps1
 
 Der Installer erkennt den bisherigen lokalen Emby-HTTP-Port aus `system.xml`, prüft ihn und sucht einen freien separaten Backend-Port. Bei einer vorhandenen SMD-Portmigration übernimmt er das bisherige Portpaar aus `SmartMediaDiscovery\PortMigration.json`. Die aktive Zuordnung wird in `SmartMediaDiscovery\gateway-ports.json` gespeichert. Bestehende Plugin-, Gateway- und native Dateien werden vor dem Austausch gesichert; bei einem Installationsfehler versucht das Skript, Dateien und Portkonfiguration zurückzusetzen.
 
-7. Emby starten und im Serverprotokoll prüfen, dass `SmartMediaDiscovery.ChannelPoC`, Version `7.0.0.10`, geladen wurde. Die Gateway-Startmeldung muss `ClientPort` und `EmbyBackendPort` mit den zuvor ermittelten Werten enthalten.
+7. Emby starten und im Serverprotokoll prüfen, dass `SmartMediaDiscovery.ChannelPoC`, Version `7.0.0.11`, geladen wurde. Die Gateway-Startmeldung muss `ClientPort` und `EmbyBackendPort` mit den zuvor ermittelten Werten enthalten.
 8. Die Live-Prüfung der Gateway-Health und aller 20 Artwork-Endpunkte ausführen:
 
 ```powershell
@@ -155,7 +155,7 @@ Gateway-Meldungen erscheinen im Emby-Serverprotokoll. Wichtige Marker beginnen m
 
 ## 7. Artwork und Kachelbilder
 
-SMD 7.0.0.10 verwendet zwei bewusst getrennte Bildarten:
+SMD 7.0.0.11 verwendet zwei bewusst getrennte Bildarten:
 
 - **Festes SMD-Navigations-Artwork:** Die Hauptkacheln Filme, Serien, Filme + Serien, Musik und Benachrichtigungen sowie die Funktionskacheln Suche, MDB-Listen und Sonstige Listen erhalten dauerhaft zugeordnete SMD-Grafiken. Alle drei Suchkacheln (Radarr, Sonarr, Lidarr) verwenden dasselbe neutrale Motiv. Die MDB-Listen-Einstiegskacheln in Filme und Serien verwenden ebenfalls dasselbe Motiv. Die Hauptkacheln **Benachrichtigungen** und **Über Smart Media Discovery** verwenden seit 6.0.10 denselben oberen `SMART MEDIA DISCOVERY`-Banner wie die Filme-Kachel – mit identischer Größe, Position, Rundung, Typografie und identischem Abstand zum Kartenrand. Ihre Motive und unteren Banner bleiben erhalten. Die übrigen Haupt- und Hilfe-Kacheln sind unverändert.
 - **Dynamische Inhaltsbilder:** Einzelne MDBList-Film-, Serien- und gemischte Filme-/Serienlisten erhalten kein festes SMD-Cover. Emby kann dort das Cover des ersten enthaltenen Eintrags anzeigen. Beim ersten Root-Aufruf entfernt SMD einmalig bereits gespeicherte virtuelle MDBList-Ordner mit den früheren `SmdArtwork`-Markierungen `mdblist-root` und `mdblist-list`; damit werden auch alte starre Primary-Bilder aus dem Emby-Kanalcache entfernt. Die einzelnen Film-, Serien-, Künstler- und Benachrichtigungseinträge behalten ihre Quellposter; falls ein Eintrag kein Bild hat, liefert SMD die passende neutrale Ersatzgrafik als Primary-Bild, damit der vorhandene Statusbanner-Enhancer greifen kann.
