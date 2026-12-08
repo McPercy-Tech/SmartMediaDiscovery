@@ -200,31 +200,31 @@ Write-Host 'OK:    Eigenständiges Setup, gemeinsame Installationsengine, vier A
 $PackageVersion = ([string](Get-Content -LiteralPath (Join-Path $Root 'PACKAGE-VERSION.txt') -Raw)).Trim()
 $ProjectVersionText = Get-Content -LiteralPath (Join-Path $Root 'src\SmartMediaDiscovery.ChannelPoC\SmartMediaDiscovery.ChannelPoC.csproj') -Raw
 $BuildVersionText = Get-Content -LiteralPath (Join-Path $Root 'Build-And-Install.ps1') -Raw
-if ($PackageVersion -ne '7.0.0.5' -or
-    $ProjectVersionText -notmatch '<Version>7\.0\.0\.5</Version>' -or
-    $ProjectVersionText -notmatch '<AssemblyVersion>7\.0\.0\.5</AssemblyVersion>' -or
-    $ProjectVersionText -notmatch '<FileVersion>7\.0\.0\.5</FileVersion>' -or
-    $ProjectVersionText -notmatch '<InformationalVersion>7\.0\.0\.5</InformationalVersion>' -or
-    $BuildVersionText -notmatch '\$ProductVersion = ''7\.0\.0\.5''' -or
-    $BuildVersionText -notmatch '\$PluginAssemblyVersion = ''7\.0\.0\.5''' -or
-    $BuildVersionText -notmatch 'SMD-7\.0\.0\.5-') {
-    throw 'Paketversion, Plugin-Assembly und Buildskript sind nicht konsistent auf 7.0.0.5 gesetzt.'
+if ($PackageVersion -ne '7.0.0.10' -or
+    $ProjectVersionText -notmatch '<Version>7\.0\.0\.10</Version>' -or
+    $ProjectVersionText -notmatch '<AssemblyVersion>7\.0\.0\.10</AssemblyVersion>' -or
+    $ProjectVersionText -notmatch '<FileVersion>7\.0\.0\.10</FileVersion>' -or
+    $ProjectVersionText -notmatch '<InformationalVersion>7\.0\.0\.10</InformationalVersion>' -or
+    $BuildVersionText -notmatch '\$ProductVersion = ''7\.0\.0\.10''' -or
+    $BuildVersionText -notmatch '\$PluginAssemblyVersion = ''7\.0\.0\.10''' -or
+    $BuildVersionText -notmatch 'SMD-7\.0\.0\.10-') {
+    throw 'Paketversion, Plugin-Assembly und Buildskript sind nicht konsistent auf 7.0.0.10 gesetzt.'
 }
 $VersionFileText = Get-Content -LiteralPath (Join-Path $Root 'VERSION.txt') -Raw
 $ArtworkUrlText = Get-Content -LiteralPath (Join-Path $Root 'src\SmartMediaDiscovery.ChannelPoC\SmdArtworkUrls.cs') -Raw
 $CacheStoreText = Get-Content -LiteralPath (Join-Path $Root 'src\SmartMediaDiscovery.ChannelPoC\RadarrSearchResultStore.cs') -Raw
-if ($VersionFileText -notmatch 'Plugin Assembly 7\.0\.0\.5' -or $VersionFileText -notmatch 'Channel-DataVersion 81' -or $VersionFileText -notmatch 'Artwork-URL-Revision 610' -or $ArtworkUrlText -notmatch 'UrlRevision = "610"' -or $CacheStoreText -notmatch '_dataVersion = 81') {
-    throw 'VERSION.txt, Channel-DataVersion oder Artwork-URL-Revision passen nicht zu 7.0.0.5.'
+if ($VersionFileText -notmatch 'Plugin Assembly 7\.0\.0\.10' -or $VersionFileText -notmatch 'Channel-DataVersion 81' -or $VersionFileText -notmatch 'Artwork-URL-Revision 610' -or $ArtworkUrlText -notmatch 'UrlRevision = "610"' -or $CacheStoreText -notmatch '_dataVersion = 81') {
+    throw 'VERSION.txt, Channel-DataVersion oder Artwork-URL-Revision passen nicht zu 7.0.0.10.'
 }
-Write-Host 'OK:    Paket-, Assembly-, Installer- und Cache-Version 7.0.0.5 sind konsistent.' -ForegroundColor Green
-$CurrentTestText = Get-Content -LiteralPath (Join-Path $Root 'Test-SMD705.ps1') -Raw
+Write-Host 'OK:    Paket-, Assembly-, Installer- und Cache-Version 7.0.0.10 sind konsistent.' -ForegroundColor Green
+$CurrentTestText = Get-Content -LiteralPath (Join-Path $Root 'Test-SMD710.ps1') -Raw
 $CurrentEndpointText = Get-Content -LiteralPath (Join-Path $Root 'Test-SMD705-Endpoint.ps1') -Raw
 $TechDocText = Get-Content -LiteralPath (Join-Path $Root 'Docs\06-Technische-Hinweise.md') -Raw
 $TestStatusText = Get-Content -LiteralPath (Join-Path $Root 'TESTSTATUS.md') -Raw
-if ($CurrentTestText -notmatch '7\.0\.0\.5' -or $CurrentEndpointText -notmatch '\?v=610' -or $CurrentEndpointText -notmatch 'gateway-ports\.json' -or $TechDocText -notmatch 'Test-SMD705\.ps1' -or $TechDocText -notmatch '7\.0\.0\.5' -or $TestStatusText -notmatch '7\.0\.0\.5') {
+if ($CurrentTestText -notmatch '7\.0\.0\.10' -or $CurrentEndpointText -notmatch '\?v=610' -or $CurrentEndpointText -notmatch 'gateway-ports\.json' -or $TechDocText -notmatch 'Test-SMD710\.ps1' -or $TechDocText -notmatch '7\.0\.0\.10' -or $TestStatusText -notmatch '7\.0\.0\.10') {
     throw 'Aktuelle Testskripte oder technische Dokumentation enthalten inkonsistente Versionsangaben.'
 }
-Write-Host 'OK:    Testskripte und technische Dokumentation verweisen auf 7.0.0.5.' -ForegroundColor Green
+Write-Host 'OK:    Testskripte und technische Dokumentation verweisen auf 7.0.0.10.' -ForegroundColor Green
 
 $LicenseText = Get-Content -LiteralPath (Join-Path $Root 'LICENSE.md') -Raw
 $NoticesText = Get-Content -LiteralPath (Join-Path $Root 'THIRD-PARTY-NOTICES.md') -Raw
