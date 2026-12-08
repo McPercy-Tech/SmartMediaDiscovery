@@ -95,12 +95,13 @@ try {
         $bridge.Contains('return;')
     ) 'Der Emby-Task Refresh Channels laedt Fallbacktexte erneut und plant uebrige gespeicherte Items aus dem Bestand ein'
 
-    Check 'Der Refresh wartet auf Embys ersten Kanal-Metadatenlauf' (
-        $bridge.Contains('var internalId = item.InternalId;') -and
-        $bridge.Contains('GetRefreshQueue().Any(x => x.Item1 == internalId)') -and
-        $bridge.Contains('GetRefreshProgress(internalId).HasValue') -and
-        $bridge.Contains('WaitForEmbyRefreshIdleAsync(item)')
-    ) 'Der gezielte Sprachrefresh laeuft erst nach Abschluss der bereits eingereihten Emby-Aktualisierung'
+    Check 'Der Refresh wartet batchweise auf Embys automatische Kanal-Metadatenläufe' (
+        $bridge.Contains('WaitForEmbyRefreshIdleAsync(found.Values)') -and
+        $bridge.Contains('private async Task<HashSet<Guid>> WaitForEmbyRefreshIdleAsync(IEnumerable<BaseItem> items)') -and
+        $bridge.Contains('refreshQueue.Any(entry => entry.Item1 == item.InternalId)') -and
+        $bridge.Contains('GetRefreshProgress(item.InternalId).HasValue') -and
+        $bridge.Contains('consecutiveIdleChecks[pair.Key] >= 3')
+    ) 'Der Sprachrefresh wartet für den ganzen Batch auf den Abschluss der automatischen Emby-Updates'
 
     Check 'Der gezielte Refresh erzwingt Metadaten, aber keine Bildaktualisierung' (
         $bridge.Contains('MetadataRefreshMode = MetadataRefreshMode.FullRefresh') -and
@@ -116,12 +117,14 @@ try {
         $bridge.Contains('_libraryManager.UpdateItem(item, fallbackParent, ItemUpdateType.MetadataEdit, null);')
     ) 'Nur Inhalts-/Metadaten werden neu bezogen; Poster bleiben unangetastet und SMD-ProviderIds bleiben erhalten'
 
-    Check 'Der Refresh ist pro Item und Sprache einmalig markiert' (
+    Check 'Sprachmarker bindet den Erfolg an den aktuellen Beschreibungstext' (
         $bridge.Contains('smd-mdblist-language-refresh-v4') -and
         $bridge.Contains('GetMarkerPath(item, language)') -and
-        $bridge.Contains('File.Exists(markerPath)') -and
-        $bridge.Contains('File.WriteAllText(markerPath, language)')
-    ) 'Ein persistenter ProgramData-Marker verhindert wiederholte Vollrefreshs bei jedem Listenaufruf'
+        $bridge.Contains('File.ReadAllLines(markerPath, Encoding.UTF8)') -and
+        $bridge.Contains('IsLanguageMarkerCurrent(markerPath, language, item.Overview)') -and
+        $bridge.Contains('BuildLanguageMarkerContent(language, item.Overview)') -and
+        $bridge.Contains('File.WriteAllText(markerPath, BuildLanguageMarkerContent(language, item.Overview), Encoding.UTF8)')
+    ) 'Ein Marker überspringt nur dann, wenn Sprache und Fingerprint zur aktuell gespeicherten Overview passen'
 
     Check 'Alle drei MDBList-Pfade planen den Sprachrefresh' (
         ([regex]::Matches($channel, '_metadataLanguageBridge\.Schedule\(items\);')).Count -eq 3
@@ -230,7 +233,7 @@ try {
         $changelog.Contains('Emby-Kanalrefresh') -and
         $changelog.Contains('Sprachmarker') -and
         $changelog.Contains('Test-SMD711.ps1')
-    ) 'Null-sichere Serien-Deserialisierung und medientypabhängige E-Farben sind dokumentiert'
+    ) 'Der persistente Sprachrefresh nach automatischem Emby-Channel-Refresh ist dokumentiert'
 }
 catch {
     Check 'Pruefung ausfuehrbar' $false $_.Exception.Message
