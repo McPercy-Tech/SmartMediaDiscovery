@@ -1,131 +1,260 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Controller.Configuration;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Library;
-using MediaBrowser.Controller.Plugins;
+using MediaBrowser.Controller.Providers;
+using MediaBrowser.Model.Channels;
+using MediaBrowser.Model.Entities;
+using MediaBrowser.Model.IO;
 using MediaBrowser.Model.Logging;
 
 namespace SmartMediaDiscovery.ChannelPoC
 {
     /// <summary>
-    /// Emby channel items do not belong to a normal CollectionFolder. Emby's
-    /// LibraryManager therefore supplies empty LibraryOptions for them, which
-    /// does not carry the server's preferred metadata language into TMDb/TVDb.
-    /// This bridge copies the server language onto MDBList channel items before
-    /// Emby queues its normal metadata refresh.
+    /// Runs one explicit Emby metadata refresh for newly created or already stored
+    /// MDBList channel items. Emby's LibraryManager deliberately does not raise its
+    /// ItemAdded/ItemUpdated events for SourceType.Channel, so this bridge is queued
+    /// by SmartMediaDiscoveryChannel after it returns MDBList channel items.
     /// </summary>
-    public sealed class SmdChannelMetadataLanguageBridge : IServerEntryPoint
+    internal sealed class SmdChannelMetadataLanguageBridge
     {
-        private const string MarkerFolderName = "smd-mdblist-language-refresh-v1";
+        private const string MarkerFolderName = "smd-mdblist-language-refresh-v2";
+        private static readonly string[] DiscoveryItemTypes = { "Movie", "Series" };
 
         private readonly ILibraryManager _libraryManager;
+        private readonly IProviderManager _providerManager;
         private readonly IServerConfigurationManager _serverConfigurationManager;
         private readonly IApplicationPaths _applicationPaths;
+        private readonly IFileSystem _fileSystem;
         private readonly ILogger _logger;
         private readonly ConcurrentDictionary<string, byte> _inFlight =
             new ConcurrentDictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
+        private readonly SemaphoreSlim _workerGate = new SemaphoreSlim(1, 1);
 
         public SmdChannelMetadataLanguageBridge(
             ILibraryManager libraryManager,
+            IProviderManager providerManager,
             IServerConfigurationManager serverConfigurationManager,
             IApplicationPaths applicationPaths,
-            ILogManager logManager)
+            IFileSystem fileSystem,
+            ILogger logger)
         {
             _libraryManager = libraryManager ?? throw new ArgumentNullException(nameof(libraryManager));
+            _providerManager = providerManager ?? throw new ArgumentNullException(nameof(providerManager));
             _serverConfigurationManager = serverConfigurationManager ?? throw new ArgumentNullException(nameof(serverConfigurationManager));
             _applicationPaths = applicationPaths ?? throw new ArgumentNullException(nameof(applicationPaths));
-            _logger = (logManager ?? throw new ArgumentNullException(nameof(logManager))).GetLogger("SmartMediaDiscovery.ChannelPoC");
+            _fileSystem = fileSystem ?? throw new ArgumentNullException(nameof(fileSystem));
+            _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         }
 
-        public void Run()
+        public void Schedule(IEnumerable<ChannelItemInfo> channelItems)
         {
-            _libraryManager.ItemAdding += OnItemAdding;
-            _libraryManager.ItemUpdated += OnItemUpdated;
-            _logger.Info("SMD-METADATA-LANGUAGE: Bridge aktiv | Quelle=Emby Server PreferredMetadataLanguage/UICulture | Marker={0}", MarkerFolderName);
-        }
-
-        private void OnItemAdding(object sender, ItemChangeEventArgs e)
-        {
-            var item = e == null ? null : e.Item;
-            if (!IsTargetItem(item)) return;
-
-            var language = GetPreferredLanguage();
-            if (string.IsNullOrWhiteSpace(language))
+            var requests = new List<PendingItem>();
+            foreach (var info in channelItems ?? Enumerable.Empty<ChannelItemInfo>())
             {
-                _logger.Warn("SMD-METADATA-LANGUAGE: Keine Server-Metadatensprache konfiguriert | Titel={0} | ItemId={1}",
-                    item.Name ?? "-", item.Id);
-                return;
+                if (info == null || string.IsNullOrWhiteSpace(info.Id)) continue;
+
+                string itemType = null;
+                if (info.Type == ChannelItemType.Media && info.ContentType == ChannelMediaContentType.Movie)
+                    itemType = "Movie";
+                else if (info.Type == ChannelItemType.Folder && info.FolderType == ChannelFolderType.Series)
+                    itemType = "Series";
+
+                if (itemType == null) continue;
+
+                var key = itemType + "|" + info.Id;
+                if (_inFlight.TryAdd(key, 0))
+                {
+                    requests.Add(new PendingItem
+                    {
+                        Key = key,
+                        ExternalId = info.Id,
+                        ItemType = itemType,
+                        Title = info.Name ?? info.Id
+                    });
+                }
             }
 
+            if (requests.Count == 0) return;
+
+            _logger.Info("SMD-METADATA-LANGUAGE: MDBList-Metadatenrefresh eingeplant | Einträge={0}", requests.Count);
+            Task.Run(() => ProcessBatchAsync(requests));
+        }
+
+        private async Task ProcessBatchAsync(IList<PendingItem> requests)
+        {
             try
             {
-                item.PreferredMetadataLanguage = language;
-                // New channel items already have no persisted metadata history. Leave
-                // the default refresh path intact, but make sure it receives the language.
-                WriteMarker(item, language);
-                _logger.Info("SMD-METADATA-LANGUAGE: Sprache vor erstem Metadatenlauf gesetzt | Titel={0} | Sprache={1} | Typ={2}",
-                    item.Name ?? "-", language, item.GetType().Name);
+                await _workerGate.WaitAsync().ConfigureAwait(false);
+                try
+                {
+                    await ProcessBatchCoreAsync(requests).ConfigureAwait(false);
+                }
+                finally
+                {
+                    _workerGate.Release();
+                }
             }
             catch (Exception ex)
             {
-                _logger.ErrorException("SMD-METADATA-LANGUAGE: Sprache für neuen Kanaleintrag konnte nicht gesetzt werden | Titel=" + (item.Name ?? "-"), ex);
-            }
-        }
-
-        private void OnItemUpdated(object sender, ItemChangeEventArgs e)
-        {
-            var item = e == null ? null : e.Item;
-            if (!IsTargetItem(item)) return;
-
-            var language = GetPreferredLanguage();
-            if (string.IsNullOrWhiteSpace(language)) return;
-
-            item.PreferredMetadataLanguage = language;
-
-            string markerPath;
-            try
-            {
-                markerPath = GetMarkerPath(item, language);
-                if (File.Exists(markerPath)) return;
-            }
-            catch (Exception ex)
-            {
-                _logger.ErrorException("SMD-METADATA-LANGUAGE: Refreshmarker konnte nicht geprüft werden | Titel=" + (item.Name ?? "-"), ex);
-                return;
-            }
-
-            if (!_inFlight.TryAdd(markerPath, 0)) return;
-            try
-            {
-                var hadOverview = !string.IsNullOrWhiteSpace(item.Overview);
-
-                // Existing channel items keep their original Overview and ProviderIds:
-                // Emby only copies ChannelItemInfo metadata when the item is first created.
-                // Reset the metadata timestamp and overview once, so the refresh that
-                // ChannelManager queues after this ItemUpdated event runs all providers again.
-                item.Overview = null;
-                item.DateLastRefreshed = default(DateTime);
-                item.UpdateToRepository(ItemUpdateType.MetadataEdit, CancellationToken.None);
-
-                Directory.CreateDirectory(Path.GetDirectoryName(markerPath));
-                File.WriteAllText(markerPath, language);
-
-                _logger.Info("SMD-METADATA-LANGUAGE: Bestehender MDBList-Kanaleintrag für neue Metadatenabfrage vorbereitet | Titel={0} | Sprache={1} | VorherigeBeschreibung={2} | Typ={3}",
-                    item.Name ?? "-", language, hadOverview ? "vorhanden" : "leer", item.GetType().Name);
-            }
-            catch (Exception ex)
-            {
-                _logger.ErrorException("SMD-METADATA-LANGUAGE: Bestehender Kanaleintrag konnte nicht für Metadatenrefresh vorbereitet werden | Titel=" + (item.Name ?? "-"), ex);
+                _logger.ErrorException("SMD-METADATA-LANGUAGE: Unerwarteter Fehler beim MDBList-Metadatenrefresh", ex);
             }
             finally
             {
-                byte ignored;
-                _inFlight.TryRemove(markerPath, out ignored);
+                foreach (var request in requests)
+                {
+                    byte ignored;
+                    _inFlight.TryRemove(request.Key, out ignored);
+                }
             }
+        }
+
+        private async Task ProcessBatchCoreAsync(IList<PendingItem> requests)
+        {
+            var preferredLanguage = GetPreferredLanguage();
+            if (string.IsNullOrWhiteSpace(preferredLanguage))
+            {
+                _logger.Warn("SMD-METADATA-LANGUAGE: Keine bevorzugte Emby-Metadatensprache konfiguriert; MDBList-Items bleiben ohne fremdsprachige Beschreibung.");
+                return;
+            }
+
+            var pending = requests.ToDictionary(x => x.Key, x => x, StringComparer.OrdinalIgnoreCase);
+            var found = new Dictionary<string, BaseItem>(StringComparer.OrdinalIgnoreCase);
+
+            // ChannelManager creates and persists the items only after GetChannelItems
+            // has returned. Poll the item repository instead of relying on library
+            // events, which Emby skips for channel-source items.
+            for (var attempt = 0; attempt < 50 && pending.Count > 0; attempt++)
+            {
+                await Task.Delay(attempt == 0 ? 750 : 400).ConfigureAwait(false);
+                var inventory = GetDiscoveryItems();
+                foreach (var request in pending.Values.ToList())
+                {
+                    var item = inventory.FirstOrDefault(candidate =>
+                        candidate != null &&
+                        candidate.ChannelId != Guid.Empty &&
+                        string.Equals(candidate.GetType().Name, request.ItemType, StringComparison.Ordinal) &&
+                        string.Equals(candidate.ExternalId, request.ExternalId, StringComparison.OrdinalIgnoreCase));
+
+                    if (item == null) continue;
+                    found[request.Key] = item;
+                    pending.Remove(request.Key);
+                }
+            }
+
+            foreach (var missing in pending.Values)
+                _logger.Warn("SMD-METADATA-LANGUAGE: Kanalitem wurde nach 20 Sekunden noch nicht in Embys Datenbank gefunden | Titel={0} | ExternalId={1}",
+                    missing.Title, missing.ExternalId);
+
+            if (found.Count == 0) return;
+
+            // Give ChannelManager time to enqueue its normal first refresh for every
+            // newly created item. The explicit language-aware refresh below is then
+            // performed after that work is no longer queued or active.
+            await Task.Delay(1500).ConfigureAwait(false);
+
+            foreach (var request in requests)
+            {
+                BaseItem item;
+                if (!found.TryGetValue(request.Key, out item)) continue;
+
+                try
+                {
+                    var language = GetPreferredLanguage();
+                    if (string.IsNullOrWhiteSpace(language)) continue;
+
+                    var markerPath = GetMarkerPath(item, language);
+                    if (File.Exists(markerPath))
+                    {
+                        _logger.Debug("SMD-METADATA-LANGUAGE: Bereits für diese Sprache verarbeitet | Titel={0} | Sprache={1}",
+                            item.Name ?? request.Title, language);
+                        continue;
+                    }
+
+                    if (!await WaitForEmbyRefreshIdleAsync(item).ConfigureAwait(false))
+                    {
+                        _logger.Warn("SMD-METADATA-LANGUAGE: Embys erster Metadatenlauf ist noch aktiv; eigener Sprachrefresh wird beim nächsten MDBList-Aufruf erneut versucht | Titel={0} | ItemId={1}",
+                            item.Name ?? request.Title, item.Id);
+                        continue;
+                    }
+
+                    // PreferredMetadataLanguage is intentionally non-persistent on
+                    // BaseItem. Set it on the very same object passed to RefreshFullItem.
+                    item.PreferredMetadataLanguage = language;
+                    item.Overview = null;
+                    item.DateLastRefreshed = default(DateTime);
+                    item.UpdateToRepository(ItemUpdateType.MetadataEdit, CancellationToken.None);
+
+                    var refreshOptions = new MetadataRefreshOptions(_fileSystem)
+                    {
+                        MetadataRefreshMode = MetadataRefreshMode.FullRefresh,
+                        ImageRefreshMode = MetadataRefreshMode.None,
+                        ReplaceAllMetadata = false,
+                        ReplaceAllImages = false,
+                        ForceSave = true,
+                        IsAutomated = false
+                    };
+
+                    _logger.Info("SMD-METADATA-LANGUAGE: Starte gezielten Emby-Metadatenrefresh | Titel={0} | Typ={1} | Sprache={2} | TMDb={3} | IMDb={4} | TVDb={5} | Bilderrefresh=aus",
+                        item.Name ?? request.Title, request.ItemType, language,
+                        GetProviderId(item, "Tmdb") ?? "-",
+                        GetProviderId(item, "Imdb") ?? "-",
+                        GetProviderId(item, "Tvdb") ?? "-");
+
+                    await _providerManager.RefreshFullItem(item, refreshOptions, CancellationToken.None).ConfigureAwait(false);
+
+                    Directory.CreateDirectory(Path.GetDirectoryName(markerPath));
+                    File.WriteAllText(markerPath, language);
+
+                    _logger.Info("SMD-METADATA-LANGUAGE: Emby-Metadatenrefresh abgeschlossen | Titel={0} | Typ={1} | Sprache={2} | Overview={3} | OverviewZeichen={4}",
+                        item.Name ?? request.Title, request.ItemType, language,
+                        string.IsNullOrWhiteSpace(item.Overview) ? "fehlt" : "vorhanden",
+                        item.Overview == null ? 0 : item.Overview.Length);
+                }
+                catch (Exception ex)
+                {
+                    _logger.ErrorException("SMD-METADATA-LANGUAGE: Gezielt lokalisierter Metadatenrefresh fehlgeschlagen | Titel=" + (item.Name ?? request.Title), ex);
+                }
+            }
+        }
+
+        private async Task<bool> WaitForEmbyRefreshIdleAsync(BaseItem item)
+        {
+            var idleChecks = 0;
+            for (var attempt = 0; attempt < 80; attempt++)
+            {
+                var queued = _providerManager.GetRefreshQueue().ContainsKey(item.Id);
+                var active = _providerManager.GetRefreshProgress(item.Id).HasValue;
+                if (!queued && !active)
+                {
+                    idleChecks++;
+                    if (idleChecks >= 3) return true;
+                }
+                else
+                {
+                    idleChecks = 0;
+                }
+
+                await Task.Delay(300).ConfigureAwait(false);
+            }
+            return false;
+        }
+
+        private IList<BaseItem> GetDiscoveryItems()
+        {
+            return _libraryManager.GetItemList(new InternalItemsQuery
+            {
+                IncludeItemTypes = DiscoveryItemTypes,
+                Recursive = true,
+                IsVirtualItem = false
+            });
         }
 
         private string GetPreferredLanguage()
@@ -137,42 +266,11 @@ namespace SmartMediaDiscovery.ChannelPoC
             return (language ?? string.Empty).Trim();
         }
 
-        private bool IsTargetItem(BaseItem item)
-        {
-            if (item == null || item.ChannelId == Guid.Empty || string.IsNullOrWhiteSpace(item.ExternalId))
-                return false;
-
-            var mdblistMarker = GetProviderId(item, "SmdMDBList");
-            if (string.Equals(mdblistMarker, "1", StringComparison.Ordinal))
-                return true;
-
-            // Compatibility with MDBList items created before the explicit marker
-            // was added in 7.0.0.9.
-            if (string.Equals(GetProviderId(item, "SmdDiscovery"), "1", StringComparison.Ordinal) &&
-                item.ExternalId.StartsWith("mdblist-", StringComparison.OrdinalIgnoreCase))
-                return true;
-
-            if (string.Equals(GetProviderId(item, "SmdSeriesDiscovery"), "1", StringComparison.Ordinal) &&
-                item.ExternalId.StartsWith("smd-series-v2-", StringComparison.OrdinalIgnoreCase) &&
-                !item.ExternalId.StartsWith("smd-series-v2-sonarr-search-", StringComparison.OrdinalIgnoreCase))
-                return true;
-
-            return false;
-        }
-
         private string GetMarkerPath(BaseItem item, string language)
         {
             var directory = Path.Combine(_applicationPaths.ProgramDataPath, MarkerFolderName);
             var languageKey = Uri.EscapeDataString((language ?? string.Empty).ToLowerInvariant());
             return Path.Combine(directory, item.Id.ToString("N") + "-" + languageKey + ".done");
-        }
-
-        private void WriteMarker(BaseItem item, string language)
-        {
-            var markerPath = GetMarkerPath(item, language);
-            Directory.CreateDirectory(Path.GetDirectoryName(markerPath));
-            if (!File.Exists(markerPath))
-                File.WriteAllText(markerPath, language);
         }
 
         private static string GetProviderId(BaseItem item, string key)
@@ -184,11 +282,12 @@ namespace SmartMediaDiscovery.ChannelPoC
             return item.ProviderIds.TryGetValue(key, out value) ? value : null;
         }
 
-        public void Dispose()
+        private sealed class PendingItem
         {
-            _libraryManager.ItemAdding -= OnItemAdding;
-            _libraryManager.ItemUpdated -= OnItemUpdated;
-            _logger.Info("SMD-METADATA-LANGUAGE: Bridge beendet.");
+            public string Key { get; set; }
+            public string ExternalId { get; set; }
+            public string ItemType { get; set; }
+            public string Title { get; set; }
         }
     }
 }
