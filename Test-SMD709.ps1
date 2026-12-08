@@ -58,7 +58,7 @@ try {
         $bridge.Contains('RefreshFullItem(item, refreshOptions, CancellationToken.None)') -and
         $bridge.Contains('ITaskManager _taskManager') -and
         $bridge.Contains('TaskCompleted += OnTaskCompleted') -and
-        $bridge.Contains('as IConfigurableScheduledTask') -and
+        $bridge.Contains('as IScheduledTask') -and $bridge.Contains('scheduledTask.Key') -and
         $bridge.Contains('RefreshInternetChannels') -and
         $bridge.Contains('TaskCompletionStatus.Completed') -and
         $bridge.Contains('_refreshStoredFallbacks()') -and $bridge.Contains('ProcessStoredMDBListItemsAsync')
@@ -109,8 +109,8 @@ try {
         $bridge.Contains('item.Overview = null;') -and
         $bridge.Contains('FallbackOverview = info.Overview') -and
         $bridge.Contains('fallbackRestored = true;') -and
-        $bridge.Contains('_libraryManager.UpdateItem(item, parent, ItemUpdateType.MetadataEdit, CancellationToken.None);') -and
-        $bridge.Contains('_libraryManager.UpdateItem(item, fallbackParent, ItemUpdateType.MetadataEdit, CancellationToken.None);')
+        $bridge.Contains('_libraryManager.UpdateItem(item, parent, ItemUpdateType.MetadataEdit, null);') -and
+        $bridge.Contains('_libraryManager.UpdateItem(item, fallbackParent, ItemUpdateType.MetadataEdit, null);')
     ) 'Nur Inhalts-/Metadaten werden neu bezogen; Poster bleiben unangetastet und SMD-ProviderIds bleiben erhalten'
 
     Check 'Der Refresh ist pro Item und Sprache einmalig markiert' (
