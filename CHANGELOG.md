@@ -12,6 +12,7 @@
 - Die Emby-Refresh-Queue wird mit `BaseItem.InternalId` (numerische ID) überwacht. Änderungen an Item-Overviews werden mit `ILibraryManager.UpdateItem` gespeichert. Der Sprachmarker lautet `smd-mdblist-language-refresh-v3` und wird pro Item/Sprache erst nach erfolgreicher lokalisierter Overview geschrieben.
 - Normale MDBList-Film- und Serienlisten sowie gemischte Listen behalten ihre bisherigen SMD-Bestands-, Poster- und Item-Verarbeitungswege. Nicht-MDBList-Quellen bleiben unverändert.
 - Channel-DataVersion 81, Artwork-URL-Revision 610, ImageEnhancer-Cachekennung v20, Gateway 0.9.0 und SMD Setup 0.4.1 bleiben unverändert.
+- `Test-SMD709.ps1` ergänzt statische Regressionstests für die MDBList-Sprachkorrektur und die zugehörigen Bestands- und Refresh-Pfade.
 - Separater offener Punkt: Der zuvor angesprochene fehlerhafte MDBList-Serienlistenfall ist ausdrücklich noch nicht behoben und bleibt als eigener Punkt vorgemerkt.
 - Abnahmegrenze: GitHub-Quellcode und Regressionstest sind vorbereitet. Windows-.NET-Build, Paket-Erstellung, Installation sowie Emby-Laufzeittest müssen noch auf dem Zielrechner erfolgen. Vorhandene Release-Binärdateien bleiben bis dahin auf 7.0.0.5.
 ## 7.0.0.8 – Sprachrichtige MDBList-Film-Inhaltsangaben über Emby (unzureichender Zwischenstand)
