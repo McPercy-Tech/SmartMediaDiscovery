@@ -51,8 +51,8 @@ Vor einer möglichen Windows-Sicherheitsabfrage erklärt SMD Setup genau, welche
 
 Das Setup richtet zwei eingehende TCP-Regeln ein:
 
-- **Gateway-Client-Port erlauben** (zum Beispiel TCP 8096): Andere Geräte im Heimnetz können Emby und die SMD-Funktionen über den Gateway erreichen. Wenn der externe Zugriff im Router eingerichtet ist, führt auch dieser Zugriff zum Gateway-Port.
-- **Internen Backend-Port sperren** (zum Beispiel TCP 8097): Dieser Port ist ausschließlich für die Kommunikation zwischen dem SMD Gateway und Emby auf demselben PC bestimmt. Er wird ausdrücklich nicht für andere Geräte im Heimnetz und nicht für das Internet geöffnet. Die Windows-Firewall blockiert direkte eingehende Verbindungen auf diesen Port. Für den Backend-Port wird keine FRITZ!Box- oder Routerfreigabe eingerichtet. Leite diesen Port niemals im Router weiter.
+- **Gateway-Client-Port erlauben** (bei einer üblichen Emby-Standardinstallation häufig TCP 8096): Andere Geräte im Heimnetz erreichen Emby und die SMD-Funktionen über diesen Port. SMD übernimmt bei einer Neuinstallation den tatsächlich in Emby eingestellten lokalen HTTP-Port. Wenn ein externer Zugriff bereits über den Router eingerichtet ist, muss dieser ebenfalls auf den Gateway-Client-Port zeigen.
+- **Internen Backend-Port sperren** (standardmäßig ab TCP 8097): Dieser Port ist ausschließlich für die Kommunikation zwischen dem SMD Gateway und Emby auf demselben PC bestimmt. SMD sucht ab 8097 den ersten freien Port. Ist 8097 belegt, wird automatisch der nächste freie Port verwendet. Die Windows-Firewall blockiert direkte eingehende Verbindungen auf diesen Port. Für den Backend-Port wird keine FRITZ!Box- oder Routerfreigabe eingerichtet. Leite diesen Port niemals im Router weiter.
 
 Nur für diese automatischen Firewalländerungen sind Administratorrechte erforderlich. Nach Auswahl der automatischen Einrichtung zeigt Windows seine Sicherheitsabfrage.
 
@@ -102,12 +102,25 @@ Bei der Deinstallation werden SMD-Plugin, private native SMD-Laufzeit und Gatewa
 
 ## 8. Technische Hinweise und Sicherheit
 
-- Der Gateway-Port ist der Netzwerkzugang für Emby-Clients.
-- Der Backend-Port bleibt ausschließlich für lokale Kommunikation auf demselben PC bestimmt; direkte eingehende Verbindungen werden durch die Windows-Firewall blockiert.
-- Der Backend-Port darf nicht im Router weitergeleitet werden.
-- Embys `PublicPort` und HTTPS-Port werden vom Setup nicht geändert.
-- Das Setup erstellt Sicherungen vor Änderungen und versucht bei Fehlern den vorherigen Zustand wiederherzustellen.
-- Die Windows-Firewallregeln gelten für TCP und werden für IPv4/IPv6 angelegt.
+### Hinweis zu Virenschutz und digitaler Signatur
+
+Es kann vorkommen, dass Windows Defender SmartScreen oder andere Virenschutzprogramme `SMD-Setup.exe` als unbekannte oder möglicherweise unerwünschte Anwendung melden. Das kann daran liegen, dass die Setup-Datei nicht digital signiert ist und als Hobbyprojekt nur eine geringe Verbreitung hat.
+
+Auf eine kostenpflichtige digitale Signatur wurde bei diesem privaten Projekt bewusst verzichtet. Eine Warnung bedeutet nicht automatisch, dass Schadsoftware vorliegt. Sie sollte dennoch ernst genommen werden. Wer die Datei zusätzlich prüfen möchte, kann dafür beispielsweise VirusTotal verwenden.
+
+**Wer Bedenken hat, eine unbekannte EXE-Datei auszuführen, sollte sie im Zweifel nicht starten.** Alternativ kann SMD aus dem Quellcode über PowerShell selbst erstellt und installiert werden. Auch ein eigener Build sollte nur aus vertrauenswürdigen Quellen erfolgen.
+
+### Ports und Firewall
+
+- Bei einer üblichen Standardkonfiguration beginnt SMD die Suche nach dem internen Backend-Port bei **TCP 8097**. Ist dieser belegt, wird der nächste freie Port verwendet. Bei Updates bleibt das gespeicherte Portpaar erhalten.
+- Der Gateway-Client-Port übernimmt bei einer Neuinstallation den bisherigen lokalen Emby-HTTP-Port (bei Standardinstallationen häufig TCP 8096).
+- Der Gateway-Client-Port ermöglicht anderen Emby-Geräten den Zugriff auf SMD und die erweiterte globale Suche.
+- Der interne Backend-Port ist ausschließlich für die Kommunikation zwischen Gateway und Emby auf demselben PC bestimmt. Direkte eingehende Verbindungen werden durch die Windows-Firewall blockiert.
+- Der Backend-Port darf niemals im Heimnetz freigegeben oder im Router weitergeleitet werden.
+- Die Windows-Firewall-Freigabe allein richtet keine Router-Portweiterleitung ein. Ob ein Zugriff von außerhalb möglich ist, hängt von bereits vorhandenen Router-, VPN- oder Netzwerkeinstellungen ab. SMD verändert keine Routereinstellungen.
+- Die Windows-Firewallregeln gelten für TCP und werden für IPv4 und IPv6 angelegt.
+- Für die automatische Einrichtung der Firewallregeln benötigt das Setup einmalig Administratorrechte. Ohne diese Freigabe kann die Firewall später manuell eingerichtet werden. Bis dahin kann insbesondere die globale Suche auf anderen Emby-Geräten eingeschränkt sein.
+- Das Setup erstellt Sicherungen vor Änderungen und versucht bei Fehlern, den vorherigen Zustand wiederherzustellen.
 - Das Setup schreibt Protokolle in `%LOCALAPPDATA%\SmartMediaDiscovery\Setup\logs`.
 
 Weitere Erläuterungen sind in der Setup-Schaltfläche **Info & Hinweise** verfügbar.
@@ -120,12 +133,41 @@ Drittanbieter-Komponenten besitzen eigene Lizenzbedingungen. Bitte `THIRD-PARTY-
 
 ## 10. Entwicklerhinweise
 
-Der normale Anwender benötigt keine PowerShell und kein .NET SDK. Wer den Quellcode selbst bauen möchte, benötigt Windows x64 und .NET SDK 10 oder neuer.
+Der normale Anwender benötigt weder PowerShell noch ein .NET SDK. Wer SMD selbst aus dem Quellcode erstellen möchte, benötigt Windows x64, PowerShell 5.1 oder neuer und .NET SDK 10 oder neuer. Die Befehle werden im Hauptverzeichnis des entpackten SMD-Projekts ausgeführt.
 
-- Schneller Entwicklungs-Build mit direkter Installation: `Build-And-Install.ps1`
-- Fertiges SMD-Paket bauen: `Build-ReleasePackage.ps1`
-- Eigenständige Setup-EXE bauen: `Build-Setup.ps1`
-- Statische Setup-Quellcodeprüfung: `Test-SMDSetup.ps1`
-- Projekt- und Paketvollständigkeit prüfen: `Verify-Package.ps1`
+### A) SMD neu bauen und direkt installieren
 
-Ein kleiner SMD-Bugfix benötigt funktional normalerweise nur ein neu gebautes `SMD-Package.zip`. Für ein konsistentes Release mit korrekter Versionsanzeige wird bei einem Produktversionssprung zusätzlich `Build-Setup.ps1` ausgeführt. Die Setup-interne Versionsnummer (`0.4.1`) muss dafür nicht automatisch erhöht werden.
+Emby muss vorher vollständig beendet sein. Der folgende Befehl stellt die benötigten Pakete wieder her, erstellt Plugin und Gateway neu und installiert sie anschließend in der vorhandenen Emby-Installation:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Build-And-Install.ps1
+```
+
+Das Skript richtet auch die benötigten Windows-Firewallregeln ein. Dafür kann Windows einmalig nach Administratorrechten fragen. Wenn die erforderlichen Regeln nicht eingerichtet und geprüft werden können, bricht das Skript die Installation ab.
+
+### B) Installationspaket `SMD-Package.zip` neu erstellen
+
+Dieser Befehl baut Plugin und Gateway und erstellt anschließend das fertige Installationspaket. Es wird nichts in Emby installiert:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Build-ReleasePackage.ps1
+```
+
+Die Ausgabe liegt unter `Release\SMD-Package.zip`. Das Setup findet die Datei dort automatisch.
+
+### C) Setup-Anwendung `SMD-Setup.exe` neu erstellen
+
+Wenn auch das eigenständige Windows-Installationsprogramm neu erstellt werden soll, wird zusätzlich folgender Befehl ausgeführt:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Build-Setup.ps1
+```
+
+Die fertige `SMD-Setup.exe` wird direkt im Hauptverzeichnis des Projekts abgelegt. Das Skript erstellt nicht das Installationspaket; dafür ist Schritt B zuständig.
+
+### Weitere Prüfskripte
+
+- `Test-SMDSetup.ps1`: statische Setup-Quellcodeprüfung
+- `Verify-Package.ps1`: Prüfung der Projekt- und Paketvollständigkeit
+
+Für eine normale Installation ist kein eigener Build erforderlich. Hierfür genügt die mitgelieferte `SMD-Setup.exe`.
