@@ -87,6 +87,8 @@ Die URLs müssen vom Emby-Server aus erreichbar sein. API-Schlüssel werden in d
 
 ## Download
 
+**Sicherheitshinweis:** `SMD-Setup.exe` ist als privates Hobbyprojekt bewusst nicht digital signiert. Windows SmartScreen oder Virenschutzprogramme können die Datei deshalb als unbekannt melden. Wer Bedenken hat, sollte die Datei nicht ausführen und sie vorab sorgfältig prüfen. Details und die alternative Installation aus dem Quellcode stehen in [Setup und Sicherheit](Docs/10-Setup-und-Sicherheit.md).
+
 <p align="center">
   <a href="https://github.com/McPercy-Tech/SmartMediaDiscovery/releases/tag/7.0.0.5"><strong>➡ SMD 7.0.0.5 – Release und Download öffnen</strong></a>
 </p>
@@ -111,12 +113,14 @@ Die ausführliche Beschreibung steht in der [Installations- und Bedienungsanleit
 
 Emby-Clients greifen über den **Gateway-Client-Port** auf Emby und SMD zu. Der **interne Backend-Port** ist ausschließlich für die Kommunikation zwischen Gateway und Emby auf demselben PC bestimmt.
 
+- Bei einer Neuinstallation übernimmt SMD den bisher in Emby eingestellten HTTP-Port als Gateway-Client-Port (bei Standardinstallationen häufig TCP 8096).
+- Für den internen Backend-Port beginnt SMD die Suche standardmäßig bei **TCP 8097**. Ist dieser Port belegt, wird automatisch der nächste freie Port verwendet.
 - Der Gateway-Client-Port muss für die gewünschten Emby-Clients erreichbar sein.
 - Der interne Backend-Port bleibt lokal und wird durch die Windows-Firewall gegen direkte eingehende Verbindungen geschützt.
 - **Den Backend-Port niemals im Heimnetz freigeben oder im Router beziehungsweise in der FRITZ!Box weiterleiten.**
 - Eine eventuell benötigte Router-Portweiterleitung muss auf den Gateway-Client-Port zeigen. Das Setup verändert keine Routereinstellungen.
 
-Für die automatische Einrichtung der Windows-Firewall ist die Zustimmung zur Windows-UAC-Abfrage erforderlich. Alternativ kann die Firewall manuell eingerichtet werden. Details stehen in [Setup und Sicherheit](Docs/10-Setup-und-Sicherheit.md).
+Die Firewallfreigabe ist eine lokale Regel auf dem Windows-PC und richtet allein keine Verbindung aus dem Internet ein. Für die automatische Einrichtung ist die Zustimmung zur Windows-UAC-Abfrage erforderlich. Alternativ kann die Firewall manuell eingerichtet werden. Details zu Ports, Firewall und dem Sicherheitshinweis zur nicht signierten Setup-Datei stehen in [Setup und Sicherheit](Docs/10-Setup-und-Sicherheit.md).
 
 ## Dokumentation
 
