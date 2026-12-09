@@ -1,12 +1,27 @@
 ﻿# SMD Setup 0.4.1 – Informationen und technische Hinweise
 
+## Sicherheitshinweis zur Setup-Datei
+
+Es kann vorkommen, dass Windows Defender SmartScreen oder andere Virenschutzprogramme die Datei `SMD-Setup.exe` als unbekannte oder möglicherweise unerwünschte Anwendung melden.
+
+Dafür gibt es zwei wesentliche Gründe:
+
+- **Keine digitale Signatur:** Auf eine kostenpflichtige digitale Signatur wurde bei diesem privaten Hobbyprojekt bewusst verzichtet.
+- **Geringe Verbreitung:** Smart Media Discovery ist kein kommerzielles Massenprodukt. Die Setup-Datei ist deshalb bei manchen Sicherheitsdiensten noch nicht als bekannte Anwendung eingestuft.
+
+Eine solche Warnung bedeutet nicht automatisch, dass die Datei Schadsoftware enthält. Sie sollte aber auch nicht einfach ignoriert werden. Wer die Datei vor dem Start zusätzlich prüfen möchte, kann dafür beispielsweise VirusTotal verwenden.
+
+**Wer Bedenken hat, eine unbekannte EXE-Datei auszuführen, sollte sie im Zweifel nicht starten.** Die Entscheidung liegt immer beim Anwender.
+
+Als Alternative kann SMD direkt aus dem Quellcode über PowerShell und einen eigenen .NET-Build erstellt und installiert werden. Auch dabei sollte nur Quellcode verwendet werden, dessen Herkunft und Inhalt man vertraut. Ein eigener Build ist keine automatische Sicherheitsgarantie.
+
 ## Aufgaben und Paketprüfung
 
 SMD Setup verwaltet ausschließlich Smart Media Discovery innerhalb der erkannten Emby-Installation. Emby selbst wird weder installiert noch aktualisiert. Vor jeder Bereitstellung prüft das Setup `SMD-Package.zip` neben der Setup-EXE anhand des Manifests, der Dateigrößen und der SHA-256-Prüfsummen.
 
 ## Ports und Gateway
 
-Bei einer Neuinstallation übernimmt der SMD Gateway den bisherigen lokalen Emby-HTTP-Port als Gateway-Client-Port. Für Emby wird ein freier interner TCP-Port gesucht; Embys lokalen HTTPS-Port spart die Auswahl aus. Bei Aktualisierung und Reparatur wird das gespeicherte Portpaar übernommen.
+Bei einer Neuinstallation übernimmt der SMD Gateway den bisherigen lokalen Emby-HTTP-Port als Gateway-Client-Port. Bei einer üblichen Emby-Standardinstallation ist das häufig TCP 8096; maßgeblich ist aber der tatsächlich in Emby eingestellte HTTP-Port. Für den internen Backend-Port beginnt SMD die Suche standardmäßig bei TCP 8097. Ist dieser Port bereits belegt oder anderweitig reserviert, wird automatisch der nächste freie Port verwendet. Embys lokalen HTTPS-Port lässt SMD bei der Auswahl aus. Bei Aktualisierung und Reparatur wird das bereits gespeicherte Portpaar übernommen.
 
 Emby-Clients verbinden sich mit dem Gateway. Der Gateway leitet die Anfragen intern an Emby weiter. Der Backend-Port ist ausschließlich für die Kommunikation zwischen Gateway und Emby auf demselben PC bestimmt. Er wird nicht für andere Geräte im Heimnetz und nicht für das Internet geöffnet. Die Windows-Firewall blockiert direkte eingehende Verbindungen auf diesen Port. Es wird keine Router- oder FRITZ!Box-Portfreigabe für den Backend-Port eingerichtet. Der Backend-Port darf niemals im Router weitergeleitet werden.
 
@@ -16,7 +31,7 @@ Emby-Clients verbinden sich mit dem Gateway. Der Gateway leitet die Anfragen int
 
 Vor einer möglichen Windows-UAC-Abfrage zeigt das Setup einen eigenen Erklärungsdialog. Der Anwender kann die automatische Einrichtung wählen oder ohne automatische Firewalländerung fortfahren.
 
-Bei automatischer Einrichtung wird eine eingehende TCP-Freigabe für den Gateway-Client-Port erstellt und eine eingehende TCP-Sperre für den internen Backend-Port. Die Regeln gelten für IPv4 und IPv6. Nur diese Firewalländerung benötigt Administratorrechte.
+Bei automatischer Einrichtung wird eine eingehende TCP-Freigabe für den Gateway-Client-Port erstellt und eine eingehende TCP-Sperre für den internen Backend-Port. Die Regeln gelten für IPv4 und IPv6. Nur diese Firewalländerung benötigt Administratorrechte. Die Freigabe ist eine lokale Regel auf dem Windows-PC und richtet selbst keine Verbindung aus dem Internet ein. Ob der Gateway von außerhalb des Heimnetzes erreichbar ist, hängt von bereits vorhandenen Router-, VPN- oder sonstigen Netzwerkeinstellungen ab. SMD ändert keine Router- oder FRITZ!Box-Einstellungen.
 
 Wenn die automatische Einrichtung abgewählt wird, läuft die SMD-Bereitstellung ohne Firewalländerung weiter. Bis zur manuellen Einrichtung können andere Emby-Clients möglicherweise nicht vollständig zugreifen; insbesondere die globale Suche kann eingeschränkt sein. Manuell ist der Gateway-Client-Port eingehend zu erlauben und der interne Backend-Port eingehend zu sperren.
 
