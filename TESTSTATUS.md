@@ -2,9 +2,7 @@
 
 ## Versionsstand
 
-- Technische Codebasis: interner Entwicklungsstand `0.0.0.23`, inhaltlich 1:1 übernommen.
-- Gegenüber Entwicklungsstand 0.0.0.23 wurden keine zusätzlichen Funktionsänderungen vorgenommen; dieser Branch bildet denselben technischen Stand unter der Produktversion 7.0.0.12 ab.
-
+- Produkt-, Paket-, Plugin-Assembly-, File- und InformationalVersion: `7.0.0.12`.
 - Produkt-, Paket-, Plugin-Assembly-, File- und InformationalVersion: `7.0.0.12`.
 - Setup-interne Version: `0.4.1` (unverändert).
 - Gateway-Version: `0.9.0` (unverändert).
@@ -13,8 +11,8 @@
 
 ## Übernahmeumfang
 
-- Funktionscode entspricht 1:1 dem internen Entwicklungsstand 0.0.0.23.
-- Geändert wurden ausschließlich die Release-Versionierung und dazugehörige Versions-/Paket-/Dokumentationskennungen.
+- Der Branch enthält den für SMD 7.0.0.12 vorgesehenen Plugin- und Paketquellstand.
+- Die Produkt-, Paket-, Assembly- und zugehörigen Dokumentationsangaben sind auf 7.0.0.12 ausgerichtet.
 
 ## Vorbereitete Änderungen
 

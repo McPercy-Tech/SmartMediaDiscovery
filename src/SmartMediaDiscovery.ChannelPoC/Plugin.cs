@@ -129,7 +129,7 @@ namespace SmartMediaDiscovery.ChannelPoC
             options.MDBListUrls = MDBListClient.NormalizeUrlLines(options.MDBListUrls);
             options.MDBListSeriesUrls = MDBListSeriesClient.NormalizeUrlLines(options.MDBListSeriesUrls);
             options.MDBListMixedUrls = MDBListMixedClient.NormalizeUrlLines(options.MDBListMixedUrls);
-            // SMD 4.0.0 requires its managed Gateway because Emby's local HTTP
+            // The managed Gateway is required for global search because Emby's local HTTP
             // listener is migrated behind it. Do not persist a disabled state.
             options.SearchGatewayEnabled = true;
             options.TraktClientId = (options.TraktClientId ?? string.Empty).Trim();

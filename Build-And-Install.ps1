@@ -501,7 +501,7 @@ function Apply-EmbyPortMigration {
 
 Write-Host ''
 Write-Host "Smart Media Discovery $ProductVersion – Build und Installation" -ForegroundColor Cyan
-Write-Host 'Emby Server 4.10.2.0 | SMD 7.0 bleibt die unveränderte Funktionsbasis.' -ForegroundColor Gray
+Write-Host "Emby Server 4.10.2.0 | SMD $ProductVersion." -ForegroundColor Gray
 Write-Host 'Gateway-Client-Port wird aus Embys bisherigem HTTP-Port übernommen; der interne Backend-Port wird frei ermittelt.' -ForegroundColor Gray
 Write-Host "Globale Suche: maximal 15 Sekunden SMD-Vorwartezeit; danach wird Emby freigegeben und SMD arbeitet im Hintergrund weiter; Debounce $GatewayDebounceMilliseconds ms." -ForegroundColor Gray
 Write-Host ''
@@ -828,4 +828,4 @@ Write-Host "Embys PublicPort ($PublicPortText) bleibt unverändert. Für externe
 Write-Host 'UPnP ist für die SMD-Portmigration deaktiviert; den HTTPS-Port 8920 verändert SMD nicht.' -ForegroundColor Gray
 if (-not $FirewallConfigured) { Write-Warning 'Firewall-Konfiguration nicht bestätigt.' }
 Write-Host 'Rollback-Informationen liegen in SmartMediaDiscovery\PortMigration.json; gateway-ports.json enthält die aktiven Ports.' -ForegroundColor Gray
-Write-Host 'Plugin-ID, gespeicherte Einstellungen und API-Schlüssel bleiben erhalten. Die bestehende SMD-3.0.0-Funktionalität bleibt die Basis.' -ForegroundColor Gray
+Write-Host "Plugin-ID, gespeicherte Einstellungen und API-Schlüssel bleiben erhalten. SMD $ProductVersion bleibt die Funktionsbasis." -ForegroundColor Gray

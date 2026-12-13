@@ -1,10 +1,8 @@
 ﻿# Paketmanifest – Smart Media Discovery 7.0.0.12
 
-> **Technische Basis: interner Entwicklungsstand 0.0.0.23 – unverändert 1:1 übernommen.** SMD 7.0.0.12 ist die neue Produkt-/Releaseversion dieses identischen Funktionsstands. Es wurden bei der Übernahme keine zusätzlichen Funktionsänderungen vorgenommen; angepasst wurden Produkt-, Paket-, Assembly- und zugehörige Versions-/Dokumentationsangaben. Die in diesem Branch vorhandenen `Release/SMD-Package.zip` und `SMD-Setup.exe` sind ältere Binärartefakte und wurden nicht als 7.0.0.12 neu gebaut. Vor Installation oder Freigabe müssen Paket und Setup auf Basis dieses Quellstands neu erstellt und geprüft werden. Die Setup-interne Versionsnummer bleibt separat bei 0.4.1.
+> **SMD 7.0.0.12** ist die Produkt-, Release- und Paketversion dieses Branches. Die vorhandenen `Release/SMD-Package.zip` und `SMD-Setup.exe` sind ältere Binärartefakte und wurden noch nicht als 7.0.0.12 neu gebaut. Vor Installation oder Freigabe müssen Paket und Setup auf Basis des aktuellen Quellstands neu erstellt und geprüft werden. Die eigenständige Setup-Anwendung behält ihre separate interne Versionsnummer 0.4.1.
 
 ## Versions- und Laufzeitstand
-
-- Technische Codebasis: interner Entwicklungsstand `0.0.0.23` (1:1, ohne funktionale Abweichung übernommen).
 
 - Produktversion: `7.0.0.12`
 - Paketversion: `7.0.0.12`
