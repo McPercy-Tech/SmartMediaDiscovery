@@ -112,13 +112,11 @@ $RequiredFiles = @(
     'SETUP-ARCHITEKTUR.md',
     '01_Test.bat',
     '02_Install.bat',
-    '03_Log.bat',
     'Test-SMD.ps1',
     'Build-And-Install.ps1',
     'Build-ReleasePackage.ps1',
     'Build-Setup.ps1',
     'Uninstall.ps1',
-    'Upload-EmbyLog.ps1',
     'scripts\Copy-ReleaseLegalFiles.ps1',
     'src\SmartMediaDiscovery.ChannelPoC\SmartMediaDiscovery.ChannelPoC.csproj',
     'src\SmartMediaDiscovery.ChannelPoC\Plugin.cs',
@@ -159,53 +157,6 @@ Invoke-SmdCheck 'Quellpaket ist vollstaendig' { return ($MissingFiles.Count -eq 
 else {
     'Fehlend: ' + ($MissingFiles -join ', ')
 })
-
-$LogUploadScriptText = Get-SmdText 'Upload-EmbyLog.ps1'
-$LogBatchText = Get-SmdText '03_Log.bat'
-
-Invoke-SmdCheck 'Emby-Logupload ist unabhaengig vom lokalen Git-Synchronisationsstand' {
-    return (
-        (Test-SmdContains $LogUploadScriptText 'branch --show-current') -and
-        (Test-SmdContains $LogUploadScriptText 'check-ref-format --branch \$Branch') -and
-        (Test-SmdContains $LogUploadScriptText 'refs/remotes/origin/\$Branch') -and
-        (Test-SmdContains $LogUploadScriptText 'GIT_INDEX_FILE') -and
-        (Test-SmdContains $LogUploadScriptText 'commit-tree') -and
-        (Test-SmdContains $LogUploadScriptText 'push origin') -and
-        -not (Test-SmdContains $LogUploadScriptText 'HEAD:refs/heads/\$Branch') -and
-        -not (Test-SmdContains $LogUploadScriptText 'diff --cached --quiet') -and
-        -not (Test-SmdContains $LogUploadScriptText 'Lokaler Branch .*unterscheiden sich') -and
-        -not (Test-SmdContains $LogUploadScriptText 'Pruefe, ob der lokale Stand mit GitHub synchronisiert ist') -and
-        -not (Test-SmdContains $LogUploadScriptText 'origin/main')
-    )
-} 'Ein isolierter Commit auf Basis des GitHub-Zielbranchs uebertraegt nur das Log; lokale Aenderungen bleiben unberuehrt.'
-
-Invoke-SmdCheck 'Logupload veraendert das lokale Arbeitsverzeichnis nicht' {
-    return (
-        (Test-SmdContains $LogUploadScriptText 'hash-object -w') -and
-        (Test-SmdContains $LogUploadScriptText 'update-index') -and
-        (Test-SmdContains $LogUploadScriptText '--cacheinfo') -and
-        -not (Test-SmdContains $LogUploadScriptText 'Copy-Item') -and
-        -not (Test-SmdContains $LogUploadScriptText 'git add')
-    )
-} 'Die Emby-Originaldatei wird direkt als Git-Blob verwendet und nur im temporaeren Index eingetragen; der lokale Logs-Pfad wird nicht beschrieben.'
-
-Invoke-SmdCheck 'Git-Push-Ausgabe ist PowerShell-5.1-sicher' {
-    return (
-        (Test-SmdContains $LogUploadScriptText 'System.Diagnostics.ProcessStartInfo') -and
-        (Test-SmdContains $LogUploadScriptText 'RedirectStandardOutput') -and
-        (Test-SmdContains $LogUploadScriptText 'RedirectStandardError') -and
-        (Test-SmdContains $LogUploadScriptText 'ReadToEndAsync') -and
-        (Test-SmdContains $LogUploadScriptText '\$PushExitCode = \$PushProcess.ExitCode') -and
-        -not (Test-SmdContains $LogUploadScriptText '2>&1') -and
-        -not (Test-SmdContains $LogUploadScriptText '& \$script:GitExe -C \$Root push')
-    )
-} 'Git wird direkt ueber System.Diagnostics.Process ausgefuehrt; beide Ausgabestroeme werden ohne PowerShell-NativeCommandError gelesen und der echte Prozess-Exitcode entscheidet ueber Erfolg.'
-Invoke-SmdCheck '03_Log.bat erklaert den unabhängigen Log-Upload' {
-    return (
-        (Test-SmdContains $LogBatchText 'unabhaengig vom lokalen Git-Synchronisationsstand') -and
-        (Test-SmdContains $LogBatchText 'Lokale Projektänderungen bleiben unangetastet')
-    )
-} 'Der Hinweis entspricht dem tatsaechlichen Uploadverhalten.'
 
 $TestFiles = @(Get-ChildItem -LiteralPath $Root -Filter 'Test-*.ps1' -Recurse -File | Where-Object {
     $_.FullName -notmatch '[\\/](bin|obj|\.git)[\\/]'
