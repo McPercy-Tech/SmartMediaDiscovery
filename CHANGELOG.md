@@ -1,6 +1,6 @@
 ﻿## 7.0.0.12 – Releaseversion des technischen Entwicklungsstands 0.0.0.23
 
-**Basis:** Der Funktionsstand wurde 1:1 aus dem internen Entwicklungsstand 0.0.0.23 übernommen. Zwischen Version 26 und diesem 7.0.0.12-Quellstand wurden keine zusätzlichen funktionalen Änderungen vorgenommen. Die Versionsanhebung betrifft die Produkt-, Paket-, Assembly- und zugehörigen Dokumentationsangaben.
+**Basis:** Der Funktionsstand wurde 1:1 aus dem internen Entwicklungsstand 0.0.0.23 übernommen. Zwischen dem Entwicklungsstand 0.0.0.23 und diesem 7.0.0.12-Quellstand wurden keine zusätzlichen funktionalen Änderungen vorgenommen. Die Versionsanhebung betrifft die Produkt-, Paket-, Assembly- und zugehörigen Dokumentationsangaben.
 
 
 

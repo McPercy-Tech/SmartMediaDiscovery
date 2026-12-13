@@ -3,7 +3,7 @@
 ## Versionsstand
 
 - Technische Codebasis: interner Entwicklungsstand `0.0.0.23`, inhaltlich 1:1 übernommen.
-- Gegenüber Version 26 wurden keine zusätzlichen Funktionsänderungen vorgenommen; dieser Branch bildet denselben technischen Stand unter der Produktversion 7.0.0.12 ab.
+- Gegenüber Entwicklungsstand 0.0.0.23 wurden keine zusätzlichen Funktionsänderungen vorgenommen; dieser Branch bildet denselben technischen Stand unter der Produktversion 7.0.0.12 ab.
 
 - Produkt-, Paket-, Plugin-Assembly-, File- und InformationalVersion: `7.0.0.12`.
 - Setup-interne Version: `0.4.1` (unverändert).
