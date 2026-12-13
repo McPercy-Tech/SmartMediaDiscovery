@@ -178,9 +178,9 @@ namespace SmartMediaDiscovery.ChannelPoC
         [DisplayName("Gespeicherten Emby-API-Key löschen")]
         public bool ClearEmbyApiKey { get; set; }
 
-        // The Gateway is a required component of the 4.0.0 global-search path. Keep
-        // the switch out of the ordinary settings UI so users cannot disable it while
-        // Emby's backend is migrated behind the installer-selected Gateway ports.
+        // The Gateway is required for global search. Keep the switch out of the ordinary
+        // settings UI so users cannot disable it while Emby's backend is migrated
+        // behind the installer-selected Gateway ports.
         [Browsable(false)]
         public bool SearchGatewayEnabled { get; set; }
 

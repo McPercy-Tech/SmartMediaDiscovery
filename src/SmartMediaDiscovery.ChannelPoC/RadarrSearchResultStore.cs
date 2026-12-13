@@ -31,7 +31,15 @@ namespace SmartMediaDiscovery.ChannelPoC
         // 79 refreshes the Lidarr help entry with the technical note about Emby channel item types.
         // 80 refreshes the corrected Lidarr help wording and first navigation artwork revision.
         // 81 refreshes the standardized SMART MEDIA DISCOVERY headers on Notifications and About.
-        private static int _dataVersion = 81;
+        // 82 refreshes the first full MDBList pagination implementation.
+        // 83 refreshes mixed-list null handling and title-filtered Wikidata discovery pages.
+        // 84 fixes discovery category error navigation, reuses existing Emby posters and
+        //    handles duplicate stable identities inside and across MDBList API pages.
+        // 85 accepts only dedicated Wikidata film posters (P3383), rejects generic stills
+        //    and re-evaluates the Emby Primary fallback for category items.
+        // 86 re-imports Wikidata discovery movies so Emby can populate metadata through its provider pipeline.
+        // 87 re-imports Wikidata items with a status-only transparent Primary canvas when no poster exists.
+        private static int _dataVersion = 87;
 
         public static string DataVersion
         {

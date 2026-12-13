@@ -28,6 +28,11 @@ internal sealed class MainForm : Form
     private readonly Label _backendValue = new();
     private readonly Label _installationValue = new();
     private readonly Label _packageValue = new();
+    private long _packageFileLength = -1;
+    private DateTime _packageFileWriteTimeUtc = DateTime.MinValue;
+    private string? _packageVersion;
+    private bool _packageValidated;
+    private bool _packageValidationFailed;
     private readonly TextBox _activityLog = new();
     private readonly Button _verifyButton = new();
     private readonly Button _infoButton = new();
@@ -65,7 +70,7 @@ internal sealed class MainForm : Form
 
         BuildLayout();
         RefreshEnvironment();
-        AppendLog("SMD Setup 0.4.1 gestartet. Installieren, Aktualisieren, Reparieren und Deinstallieren verwenden dieselbe Installationsengine.");
+        AppendLog("SMD Setup gestartet. Installieren, Aktualisieren, Reparieren und Deinstallieren verwenden dieselbe Installationsengine.");
         AppendLog("Setup-Protokoll: " + _logPath);
         AppendLog("Das Setup verändert Emby erst nach Auswahl einer Aktion und ausdrücklicher Bestätigung.");
         _environmentTimer.Tick += (_, _) =>
@@ -126,15 +131,6 @@ internal sealed class MainForm : Form
             AutoSize = true,
             Location = new Point(2, 45)
         };
-        var version = new Label
-        {
-            Text = "SETUP 0.4.1  |  SMD-PAKET 7.0.0.11",
-            Font = new Font("Segoe UI", 9F),
-            ForeColor = TextMuted,
-            AutoSize = true,
-            Anchor = AnchorStyles.Top | AnchorStyles.Right,
-            Location = new Point(780, 17)
-        };
         _infoButton.Text = "INFO & HINWEISE";
         _infoButton.Size = new Size(172, 28);
         _infoButton.FlatStyle = FlatStyle.Flat;
@@ -149,11 +145,10 @@ internal sealed class MainForm : Form
             using var info = new SetupInfoForm();
             info.ShowDialog(this);
         };
-        header.Controls.AddRange([title, subtitle, version, _infoButton]);
+        header.Controls.AddRange([title, subtitle, _infoButton]);
         void PositionHeaderActions()
         {
-            version.Location = new Point(Math.Max(500, header.ClientSize.Width - version.Width), 10);
-            _infoButton.Location = new Point(Math.Max(500, header.ClientSize.Width - _infoButton.Width), 40);
+            _infoButton.Location = new Point(Math.Max(500, header.ClientSize.Width - _infoButton.Width), 30);
         }
         header.Resize += (_, _) => PositionHeaderActions();
         PositionHeaderActions();
@@ -181,7 +176,7 @@ internal sealed class MainForm : Form
             Padding = new Padding(0, 2, 0, 2)
         };
         ConfigureActionButton(_installButton, "NEU INSTALLIEREN", "SMD erstmalig auf diesem Emby-Server einrichten", Accent);
-        ConfigureActionButton(_updateButton, "AKTUALISIEREN", "Eine neuere SMD-Version einspielen; Einstellungen behalten", CardLightBackground);
+        ConfigureActionButton(_updateButton, "AKTUALISIEREN", "Gewünschte SMD-Version einspielen; Einstellungen behalten", CardLightBackground);
         ConfigureActionButton(_repairButton, "REPARIEREN", "Fehlende oder beschädigte SMD-Dateien wiederherstellen", CardLightBackground);
         ConfigureActionButton(_uninstallButton, "DEINSTALLIEREN", "SMD entfernen und die ursprüngliche Emby-Konfiguration wiederherstellen", CardLightBackground);
         _installButton.Click += async (_, _) => await RunActionAsync(SetupAction.Install);
@@ -210,7 +205,7 @@ internal sealed class MainForm : Form
         AddStatusRow(systemGrid, 2, "SMD Gateway", _gatewayValue);
         AddStatusRow(systemGrid, 3, "Emby-Backend", _backendValue);
         AddStatusRow(systemGrid, 4, "SMD-Installation", _installationValue);
-        AddStatusRow(systemGrid, 5, "SMD-Paket", _packageValue);
+        AddStatusRow(systemGrid, 5, "SMD-Version", _packageValue);
         systemBody.Controls.Add(systemGrid);
         content.Controls.Add(systemCard, 1, 0);
 
@@ -361,7 +356,7 @@ internal sealed class MainForm : Form
         var (title, prompt) = action switch
         {
             SetupAction.Install => ("Neue Installation", "Smart Media Discovery wird neu installiert. Eine vorhandene SMD-Installation wird nicht überschrieben. Fortfahren?"),
-            SetupAction.Update => ("SMD aktualisieren", "Die vorhandene SMD-Version wird durch das geprüfte Paket ersetzt. Einstellungen, API-Schlüssel und ursprüngliche Rollback-Daten bleiben erhalten. Fortfahren?"),
+            SetupAction.Update => ("SMD-Version wechseln", "Die vorhandene SMD-Version wird durch das ausgewählte und geprüfte Paket ersetzt. Das Paket darf auch älter sein. Einstellungen, API-Schlüssel und ursprüngliche Rollback-Daten bleiben erhalten. Fortfahren?"),
             SetupAction.Repair => ("SMD reparieren", "Die SMD-Dateien werden aus dem geprüften Paket wiederhergestellt. Einstellungen und Ports bleiben erhalten. Fortfahren?"),
             SetupAction.Uninstall => ("SMD deinstallieren", deletePluginConfiguration
                 ? "SMD-Plugin, Gateway und Portmigration werden entfernt bzw. zurückgesetzt. Die zuvor angezeigten SMD-Einstellungen und API-Schlüssel werden ebenfalls gelöscht. Fortfahren?"
@@ -415,11 +410,16 @@ internal sealed class MainForm : Form
             var result = await Task.Run(() => PackageValidator.Validate(_packagePath));
             if (result.Success)
             {
+                _packageVersion = result.ProductVersion;
+                _packageValidated = true;
+                _packageValidationFailed = false;
                 AppendLog("OK: " + result.Message);
                 MessageBox.Show(this, result.Message, "Paketprüfung erfolgreich", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             else
             {
+                _packageValidated = false;
+                _packageValidationFailed = true;
                 AppendLog("FEHLER: " + result.Message);
                 MessageBox.Show(this, result.Message, "Paketprüfung fehlgeschlagen", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
@@ -470,8 +470,7 @@ internal sealed class MainForm : Form
             : status.IsSmdInstalled ? "SMD-Dateien gefunden – Zustand prüfen" : "Nicht installiert";
         _installationValue.ForeColor = status.PortMigrationFound ? Success : status.IsSmdInstalled ? Warning : TextMuted;
 
-        _packageValue.Text = File.Exists(_packagePath) ? "SMD-Package.zip vorhanden" : "SMD-Package.zip fehlt";
-        _packageValue.ForeColor = File.Exists(_packagePath) ? Success : Warning;
+        RefreshPackageStatus();
 
         var canRun = !_isBusy && status.Is64BitOperatingSystem && status.SystemXmlFound && !status.EmbyRunning;
         var packageAvailable = File.Exists(_packagePath);
@@ -480,6 +479,48 @@ internal sealed class MainForm : Form
         _repairButton.Enabled = canRun && packageAvailable && status.PortMigrationFound;
         _uninstallButton.Enabled = canRun && status.PortMigrationFound;
         _verifyButton.Enabled = packageAvailable;
+    }
+
+    private void RefreshPackageStatus()
+    {
+        if (!File.Exists(_packagePath))
+        {
+            _packageFileLength = -1;
+            _packageFileWriteTimeUtc = DateTime.MinValue;
+            _packageVersion = null;
+            _packageValidated = false;
+            _packageValidationFailed = false;
+            _packageValue.Text = "SMD-Package.zip fehlt";
+            _packageValue.ForeColor = Warning;
+            return;
+        }
+
+        var packageInfo = new FileInfo(_packagePath);
+        if (_packageFileLength != packageInfo.Length ||
+            _packageFileWriteTimeUtc != packageInfo.LastWriteTimeUtc)
+        {
+            _packageFileLength = packageInfo.Length;
+            _packageFileWriteTimeUtc = packageInfo.LastWriteTimeUtc;
+            _packageVersion = PackageValidator.TryReadProductVersion(_packagePath);
+            _packageValidated = false;
+            _packageValidationFailed = false;
+        }
+
+        if (_packageValidationFailed)
+        {
+            _packageValue.Text = "Paketprüfung fehlgeschlagen";
+            _packageValue.ForeColor = Warning;
+        }
+        else if (!string.IsNullOrWhiteSpace(_packageVersion))
+        {
+            _packageValue.Text = $"Version {_packageVersion} – {(_packageValidated ? "geprüft" : "nicht geprüft")}";
+            _packageValue.ForeColor = _packageValidated ? Success : TextMuted;
+        }
+        else
+        {
+            _packageValue.Text = "Paket vorhanden – Version nicht lesbar";
+            _packageValue.ForeColor = Warning;
+        }
     }
 
     private void AppendLog(string message)

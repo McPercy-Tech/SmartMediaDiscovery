@@ -122,7 +122,7 @@ try {
 
         Write-Host "Firewall OK: TCP $ClientPort für LAN-/Remote-Clients freigegeben (IPv4 + IPv6)." -ForegroundColor Green
         Write-Host "Firewall OK: TCP $BackendPort für eingehende Direktzugriffe gesperrt." -ForegroundColor Green
-        Write-Host 'Firewall-Konfiguration für Smart Media Discovery 4.0.0 abgeschlossen.' -ForegroundColor Green
+        Write-Host 'Firewall-Konfiguration für Smart Media Discovery 7.0.0.12 abgeschlossen.' -ForegroundColor Green
     }
 }
 catch {

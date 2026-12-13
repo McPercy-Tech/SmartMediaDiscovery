@@ -1,14 +1,31 @@
 ﻿$ErrorActionPreference = 'Stop'
 
-$ProductVersion = '7.0.0.11'
-$PluginAssemblyVersion = '7.0.0.11'
+# Product and assembly versions are always read from the plugin project.
+# This keeps direct builds aligned with the package and assembly version without
+# requiring a second manual version edit in this script.
+$ProjectDir = Join-Path $PSScriptRoot 'src\SmartMediaDiscovery.ChannelPoC'
+$ProjectFile = Join-Path $ProjectDir 'SmartMediaDiscovery.ChannelPoC.csproj'
+if (-not (Test-Path -LiteralPath $ProjectFile -PathType Leaf)) {
+    throw "Plugin-Projektdatei fehlt: $ProjectFile"
+}
+$PluginProjectXml = New-Object System.Xml.XmlDocument
+$PluginProjectXml.Load($ProjectFile)
+$ProductVersionNode = $PluginProjectXml.SelectSingleNode('/Project/PropertyGroup/Version')
+$AssemblyVersionNode = $PluginProjectXml.SelectSingleNode('/Project/PropertyGroup/AssemblyVersion')
+if ($null -eq $ProductVersionNode -or $null -eq $AssemblyVersionNode) {
+    throw 'Version oder AssemblyVersion fehlt in der Plugin-Projektdatei.'
+}
+$ProductVersion = $ProductVersionNode.InnerText.Trim()
+$PluginAssemblyVersion = $AssemblyVersionNode.InnerText.Trim()
+if ([string]::IsNullOrWhiteSpace($ProductVersion) -or [string]::IsNullOrWhiteSpace($PluginAssemblyVersion)) {
+    throw 'Produktversion oder AssemblyVersion ist in der Plugin-Projektdatei leer.'
+}
+
 $GatewayVersion = '0.9.0'
 $GatewayPort = 0
 $GatewayBackendPort = 0
 $GatewayDebounceMilliseconds = 500
 
-$ProjectDir = Join-Path $PSScriptRoot 'src\SmartMediaDiscovery.ChannelPoC'
-$ProjectFile = Join-Path $ProjectDir 'SmartMediaDiscovery.ChannelPoC.csproj'
 $BuildOutput = Join-Path $ProjectDir 'bin\Release\netstandard2.0\SmartMediaDiscovery.ChannelPoC.dll'
 $BuildOutputDir = Split-Path $BuildOutput
 $GatewayProjectDir = Join-Path $PSScriptRoot 'gateway\SMD.SearchGateway'
@@ -484,7 +501,7 @@ function Apply-EmbyPortMigration {
 
 Write-Host ''
 Write-Host "Smart Media Discovery $ProductVersion – Build und Installation" -ForegroundColor Cyan
-Write-Host 'Emby Server 4.10.2.0 | SMD 7.0 bleibt die unveränderte Funktionsbasis.' -ForegroundColor Gray
+Write-Host "Emby Server 4.10.2.0 | SMD $ProductVersion." -ForegroundColor Gray
 Write-Host 'Gateway-Client-Port wird aus Embys bisherigem HTTP-Port übernommen; der interne Backend-Port wird frei ermittelt.' -ForegroundColor Gray
 Write-Host "Globale Suche: maximal 15 Sekunden SMD-Vorwartezeit; danach wird Emby freigegeben und SMD arbeitet im Hintergrund weiter; Debounce $GatewayDebounceMilliseconds ms." -ForegroundColor Gray
 Write-Host ''
@@ -635,7 +652,7 @@ if (-not $FirewallConfigured) {
 }
 
 $InstallTimestamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
-$StagingDir = Join-Path $env:TEMP ('SMD-7.0.0.11-' + [Guid]::NewGuid().ToString('N'))
+$StagingDir = Join-Path $env:TEMP ('SMD-' + $ProductVersion + '-' + [Guid]::NewGuid().ToString('N'))
 $StagedPlugin = Join-Path $StagingDir 'SmartMediaDiscovery.ChannelPoC.dll'
 $StagedManaged = Join-Path $StagingDir 'SkiaSharp.dll'
 $StagedNative = Join-Path $StagingDir 'libSkiaSharp.dll'
@@ -811,4 +828,4 @@ Write-Host "Embys PublicPort ($PublicPortText) bleibt unverändert. Für externe
 Write-Host 'UPnP ist für die SMD-Portmigration deaktiviert; den HTTPS-Port 8920 verändert SMD nicht.' -ForegroundColor Gray
 if (-not $FirewallConfigured) { Write-Warning 'Firewall-Konfiguration nicht bestätigt.' }
 Write-Host 'Rollback-Informationen liegen in SmartMediaDiscovery\PortMigration.json; gateway-ports.json enthält die aktiven Ports.' -ForegroundColor Gray
-Write-Host 'Plugin-ID, gespeicherte Einstellungen und API-Schlüssel bleiben erhalten. Die bestehende SMD-3.0.0-Funktionalität bleibt die Basis.' -ForegroundColor Gray
+Write-Host "Plugin-ID, gespeicherte Einstellungen und API-Schlüssel bleiben erhalten. SMD $ProductVersion bleibt die Funktionsbasis." -ForegroundColor Gray

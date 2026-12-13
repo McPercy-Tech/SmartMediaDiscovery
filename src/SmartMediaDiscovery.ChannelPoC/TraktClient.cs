@@ -141,8 +141,21 @@ namespace SmartMediaDiscovery.ChannelPoC
         [DataMember]
         public bool UsedFallbackQuery { get; set; }
 
+        [IgnoreDataMember]
+        public bool UsedAlternateEndpoint { get; set; }
+
         [DataMember]
-        public int SkippedUnnamedTitles { get; set; }
+        public int SkippedUnnamedTitles { get; set;}
+
+        // Runtime-only response details for complete MDBList list aggregation.
+        [IgnoreDataMember]
+        public bool? ApiHasMore { get; set; }
+
+        [IgnoreDataMember]
+        public int FetchedItemCount { get; set; }
+
+        [IgnoreDataMember]
+        public int ApiPages { get; set; }
 
         // Runtime-only diagnostics for optional MDBList artwork extraction.
         [IgnoreDataMember]

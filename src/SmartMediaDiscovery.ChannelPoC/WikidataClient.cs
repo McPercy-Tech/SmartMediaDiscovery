@@ -17,6 +17,7 @@ namespace SmartMediaDiscovery.ChannelPoC
     internal static class WikidataClient
     {
         private const string Endpoint = "https://query.wikidata.org/sparql";
+        private const string AlternateEndpoint = "https://query-next.wikidata.org/sparql";
         private const int PageSize = 100;
         private static readonly object CacheLock = new object();
         private static readonly Dictionary<string, CacheEntry> Cache = new Dictionary<string, CacheEntry>(StringComparer.Ordinal);
@@ -31,7 +32,7 @@ namespace SmartMediaDiscovery.ChannelPoC
 
             offset = Math.Max(0, offset);
             var pageOffset = (offset / PageSize) * PageSize;
-            var cacheKey = "wdq-v2|" + categoryId + "|" + (pageOffset / PageSize).ToString(CultureInfo.InvariantCulture);
+            var cacheKey = "wdq-v4|" + categoryId + "|" + (pageOffset / PageSize).ToString(CultureInfo.InvariantCulture);
             CacheEntry cached;
             lock (CacheLock)
             {
@@ -73,7 +74,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                 cancellationToken.ThrowIfCancellationRequested();
                 try
                 {
-                    // Compact fallback keeps direct Commons poster properties P3383/P18
+                    // Compact fallback keeps only the dedicated Wikidata film-poster property P3383
                     // as well as the minimum identifiers; missing images then reflect
                     // the Wikidata record itself rather than an omitted query field.
                     freshResult = ExecuteQuery(BuildFallbackQuery(categoryId, pageOffset), categoryId,
@@ -83,6 +84,32 @@ namespace SmartMediaDiscovery.ChannelPoC
                 catch (WebException fallbackException)
                 {
                     lastException = fallbackException;
+                }
+            }
+
+            if (freshResult == null && lastException != null && IsTransient(lastException))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                try
+                {
+                    freshResult = ExecuteQuery(query, categoryId, pageOffset, cancellationToken, 25000, AlternateEndpoint);
+                    freshResult.UsedAlternateEndpoint = true;
+                }
+                catch (WebException alternateException)
+                {
+                    lastException = alternateException;
+                    try
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        freshResult = ExecuteQuery(BuildFallbackQuery(categoryId, pageOffset), categoryId,
+                            pageOffset, cancellationToken, 25000, AlternateEndpoint);
+                        freshResult.UsedAlternateEndpoint = true;
+                        freshResult.UsedFallbackQuery = true;
+                    }
+                    catch (WebException alternateFallbackException)
+                    {
+                        lastException = alternateFallbackException;
+                    }
                 }
             }
 
@@ -116,6 +143,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                     SkippedUnnamedTitles = cached.Response.SkippedUnnamedTitles,
                     UsedBundledFallback = cached.Response.UsedBundledFallback,
                     UsedFallbackQuery = cached.Response.UsedFallbackQuery,
+                    UsedAlternateEndpoint = cached.Response.UsedAlternateEndpoint,
                     IsStale = true
                 };
                 lock (CacheLock)
@@ -255,7 +283,7 @@ namespace SmartMediaDiscovery.ChannelPoC
 
         private static DiscoveryResponse GetImdbTop100Movies(int offset, CancellationToken cancellationToken)
         {
-            const string cacheKey = "imdb-top100-v2|0";
+            const string cacheKey = "imdb-top100-v3|0";
             CacheEntry cached;
             lock (CacheLock)
             {
@@ -349,22 +377,22 @@ namespace SmartMediaDiscovery.ChannelPoC
                    "PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n" +
                    "SELECT ?rank ?imdb ?item ?itemLabel (SAMPLE(?itemDescription) AS ?description) (MIN(?releaseDate) AS ?date) " +
                    "(SAMPLE(?englishTitleValue) AS ?englishTitle) (SAMPLE(?tmdbValue) AS ?tmdb) " +
-                   "(SAMPLE(?filmPosterValue) AS ?filmPoster) (SAMPLE(?fallbackImageValue) AS ?fallbackImage) WHERE {\n" +
+                   "(SAMPLE(?filmPosterValue) AS ?filmPoster) WHERE {\n" +
                    "  VALUES (?rank ?imdb) {\n" + ImdbTop100Client.BuildValuesClause() + "\n  }\n" +
                    "  ?item wdt:P345 ?imdb.\n" +
                    "  OPTIONAL { ?item wdt:P577 ?releaseDate. }\n" +
                    "  OPTIONAL { ?item wdt:P4947 ?tmdbValue. }\n" +
                    "  OPTIONAL { ?item wdt:P3383 ?filmPosterValue. }\n" +
-                   "  OPTIONAL { ?item wdt:P18 ?fallbackImageValue. }\n" +
                    "  OPTIONAL { ?item rdfs:label ?englishTitleValue. FILTER(LANG(?englishTitleValue) = \"en\") }\n" +
                    "  SERVICE wikibase:label { bd:serviceParam wikibase:language \"de,en\". }\n" +
                    "} GROUP BY ?rank ?imdb ?item ?itemLabel ORDER BY ?rank";
         }
 
         private static DiscoveryResponse ExecuteQuery(string query, string categoryId, int offset,
-            CancellationToken cancellationToken, int timeoutMs)
+            CancellationToken cancellationToken, int timeoutMs, string endpoint = null)
         {
-            var request = (HttpWebRequest)WebRequest.Create(Endpoint);
+            var request = (HttpWebRequest)WebRequest.Create(
+                string.IsNullOrWhiteSpace(endpoint) ? Endpoint : endpoint);
             request.Method = "POST";
             request.ContentType = "application/x-www-form-urlencoded; charset=utf-8";
             request.Accept = "application/sparql-results+json";
@@ -421,9 +449,9 @@ namespace SmartMediaDiscovery.ChannelPoC
                                 NumberStyles.Integer, CultureInfo.InvariantCulture, out parsedTmdb) && parsedTmdb > 0
                                 ? (int?)parsedTmdb : null;
                             var imdbId = NormalizeImdbId(binding.Imdb == null ? null : binding.Imdb.Value);
-                            var posterValue = binding.FilmPoster != null && !string.IsNullOrWhiteSpace(binding.FilmPoster.Value)
-                                ? binding.FilmPoster.Value
-                                : (binding.FallbackImage == null ? null : binding.FallbackImage.Value);
+                            // P3383 is the dedicated film-poster property. Do not substitute
+                            // a generic image property here: it can be a still or unrelated photo.
+                            var posterValue = binding.FilmPoster == null ? null : binding.FilmPoster.Value;
 
                             int parsedRank;
                             int? sourceRank = int.TryParse(binding.Rank == null ? null : binding.Rank.Value,
@@ -532,7 +560,7 @@ namespace SmartMediaDiscovery.ChannelPoC
             // label/ID/poster joins. Recent uses the latest qualifying date; upcoming
             // uses the first future date.
             var dateSelection = "  { SELECT ?item (" + aggregate + "(?releaseDate) AS ?date) WHERE { " +
-                "?item wdt:P31 wd:Q11424; wdt:P577 ?releaseDate. " + dateFilter + " " +
+                "?item wdt:P31 wd:Q11424; wdt:P577 ?releaseDate. " + "FILTER EXISTS { ?item rdfs:label ?candidateTitle. FILTER(LANG(?candidateTitle) IN ('de', 'en')) } " + dateFilter + " " +
                 "} GROUP BY ?item " + order + " LIMIT " + PageSize.ToString(CultureInfo.InvariantCulture) +
                 " OFFSET " + offset.ToString(CultureInfo.InvariantCulture) + " }\n";
 
@@ -545,12 +573,11 @@ namespace SmartMediaDiscovery.ChannelPoC
                    "SELECT ?item ?itemLabel ?date (SAMPLE(?itemDescription) AS ?description) " +
                    "(SAMPLE(?englishTitleValue) AS ?englishTitle) " +
                    "(SAMPLE(?imdbValue) AS ?imdb) (SAMPLE(?tmdbValue) AS ?tmdb) " +
-                   "(SAMPLE(?filmPosterValue) AS ?filmPoster) (SAMPLE(?fallbackImageValue) AS ?fallbackImage) WHERE {\n" +
+                   "(SAMPLE(?filmPosterValue) AS ?filmPoster) WHERE {\n" +
                    dateSelection +
                    "  OPTIONAL { ?item wdt:P345 ?imdbValue. }\n" +
                    "  OPTIONAL { ?item wdt:P4947 ?tmdbValue. }\n" +
                    "  OPTIONAL { ?item wdt:P3383 ?filmPosterValue. }\n" +
-                   "  OPTIONAL { ?item wdt:P18 ?fallbackImageValue. }\n" +
                    "  OPTIONAL { ?item rdfs:label ?englishTitleValue. FILTER(LANG(?englishTitleValue) = \"en\") }\n" +
                    "  SERVICE wikibase:label { bd:serviceParam wikibase:language \"de,en\". }\n" +
                    "} GROUP BY ?item ?itemLabel ?date\n" + order;
@@ -578,7 +605,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                 order = "ORDER BY DESC(?date) ?item";
             }
             var dateSelection = "  { SELECT ?item (" + aggregate + "(?releaseDate) AS ?date) WHERE { " +
-                "?item wdt:P31 wd:Q11424; wdt:P577 ?releaseDate. " + dateFilter + " " +
+                "?item wdt:P31 wd:Q11424; wdt:P577 ?releaseDate. " + "FILTER EXISTS { ?item rdfs:label ?candidateTitle. FILTER(LANG(?candidateTitle) IN ('de', 'en')) } " + dateFilter + " " +
                 "} GROUP BY ?item " + order + " LIMIT " + PageSize.ToString(CultureInfo.InvariantCulture) +
                 " OFFSET " + offset.ToString(CultureInfo.InvariantCulture) + " }\n";
             return "PREFIX wd: <http://www.wikidata.org/entity/>\n" +
@@ -586,14 +613,14 @@ namespace SmartMediaDiscovery.ChannelPoC
                    "PREFIX wikibase: <http://wikiba.se/ontology#>\n" +
                    "PREFIX bd: <http://www.bigdata.com/rdf#>\n" +
                    "PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\n" +
+                   "PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n" +
                    "SELECT ?item ?itemLabel ?date (SAMPLE(?itemDescription) AS ?description) " +
                    "(SAMPLE(?imdbValue) AS ?imdb) (SAMPLE(?tmdbValue) AS ?tmdb) " +
-                   "(SAMPLE(?filmPosterValue) AS ?filmPoster) (SAMPLE(?fallbackImageValue) AS ?fallbackImage) WHERE {\n" +
+                   "(SAMPLE(?filmPosterValue) AS ?filmPoster) WHERE {\n" +
                    dateSelection +
                    "  OPTIONAL { ?item wdt:P345 ?imdbValue. }\n" +
                    "  OPTIONAL { ?item wdt:P4947 ?tmdbValue. }\n" +
                    "  OPTIONAL { ?item wdt:P3383 ?filmPosterValue. }\n" +
-                   "  OPTIONAL { ?item wdt:P18 ?fallbackImageValue. }\n" +
                    "  SERVICE wikibase:label { bd:serviceParam wikibase:language \"de,en\". }\n" +
                    "} GROUP BY ?item ?itemLabel ?date\n" + order;
         }
@@ -615,7 +642,7 @@ namespace SmartMediaDiscovery.ChannelPoC
             }
 
             // Be defensive if the endpoint/client supplies the Commons file name
-            // rather than its URI (P3383/P18 are Commons media-file properties).
+            // rather than its URI (P3383 is the dedicated film-poster property).
             if (candidate.StartsWith("File:", StringComparison.OrdinalIgnoreCase))
                 candidate = candidate.Substring("File:".Length);
             candidate = candidate.TrimStart('/');
@@ -661,7 +688,6 @@ namespace SmartMediaDiscovery.ChannelPoC
         [DataMember(Name = "imdb")] public WikidataValue Imdb { get; set; }
         [DataMember(Name = "tmdb")] public WikidataValue Tmdb { get; set; }
         [DataMember(Name = "filmPoster")] public WikidataValue FilmPoster { get; set; }
-        [DataMember(Name = "fallbackImage")] public WikidataValue FallbackImage { get; set; }
         [DataMember(Name = "sitelinks")] public WikidataValue Sitelinks { get; set; }
         [DataMember(Name = "rank")] public WikidataValue Rank { get; set; }
     }

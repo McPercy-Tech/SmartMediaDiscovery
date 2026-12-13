@@ -24,6 +24,38 @@ internal static class PackageValidator
         "ThirdPartyNotices/dotnet/ThirdPartyNotices.txt"
     ];
 
+    public static string? TryReadProductVersion(string packagePath)
+    {
+        if (string.IsNullOrWhiteSpace(packagePath) || !File.Exists(packagePath))
+            return null;
+
+        try
+        {
+            using var archive = ZipFile.OpenRead(packagePath);
+            var manifestEntry = archive.GetEntry(ManifestEntryName);
+            if (manifestEntry is null) return null;
+
+            using var stream = manifestEntry.Open();
+            var manifest = JsonSerializer.Deserialize<PackageManifest>(stream, new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
+            });
+
+            if (manifest is null || manifest.SchemaVersion != 1 ||
+                !string.Equals(manifest.Product, "Smart Media Discovery", StringComparison.Ordinal) ||
+                string.IsNullOrWhiteSpace(manifest.ProductVersion))
+                return null;
+
+            return manifest.ProductVersion.Trim();
+        }
+        catch
+        {
+            // The status panel only displays a version hint. Full validation remains
+            // the responsibility of Validate(), including the SHA-256 checks.
+            return null;
+        }
+    }
+
     public static PackageValidationResult Validate(string packagePath)
     {
         if (string.IsNullOrWhiteSpace(packagePath) || !File.Exists(packagePath))

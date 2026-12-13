@@ -12,7 +12,6 @@ namespace SMD.Setup;
 
 internal sealed class InstallerEngine
 {
-    private const string ProductVersion = "7.0.0.11";
     private const string PluginFileName = "SmartMediaDiscovery.ChannelPoC.dll";
     private const string ManagedSkiaFileName = "SkiaSharp.dll";
     private const string NativeSkiaFileName = "libSkiaSharp.dll";
@@ -204,7 +203,9 @@ internal sealed class InstallerEngine
             if (installedVersion is not null && packageVersion is not null)
             {
                 if (action == SetupAction.Update && packageVersion < installedVersion)
-                    throw new InvalidOperationException($"Das Paket {manifest.ProductVersion} ist älter als die installierte Version {existingState.ProductVersion}. Ein Downgrade wird über 'Aktualisieren' nicht zugelassen.");
+                {
+                    log($"Hinweis: Es wird bewusst eine ältere SMD-Version installiert ({existingState.ProductVersion} → {manifest.ProductVersion}). Das geprüfte Paket wird auf ausdrücklichen Wunsch trotzdem verwendet.");
+                }
                 if (action == SetupAction.Repair && packageVersion != installedVersion)
                     throw new InvalidOperationException($"Reparatur erwartet dieselbe Version wie die Installation ({existingState.ProductVersion}). Das Paket hat Version {manifest.ProductVersion}; verwende dafür 'Aktualisieren'.");
             }
@@ -563,14 +564,15 @@ internal sealed class InstallerEngine
             log("Konfigurationsspeicherort: " + configurationInfo.DirectoryPath);
         }
 
-        var message = "Smart Media Discovery wurde deinstalliert. Die ursprüngliche Emby-Portkonfiguration wurde wiederhergestellt.";
+        var removedVersion = string.IsNullOrWhiteSpace(state.ProductVersion) ? "unbekannte Version" : state.ProductVersion;
+        var message = $"Smart Media Discovery {removedVersion} wurde deinstalliert. Die ursprüngliche Emby-Portkonfiguration wurde wiederhergestellt.";
         message += deletePluginConfiguration
             ? " Die Löschung der erkannten SMD-Konfiguration wurde angefordert."
             : " Einstellungen, API-Schlüssel und MDBList-Listen bleiben erhalten.";
         if (firewallWarning is not null) message += " " + firewallWarning;
         if (configurationWarning is not null) message += " " + configurationWarning;
         log(message);
-        return new DeploymentResult(SetupAction.Uninstall, ProductVersion, settings.ClientPort, settings.BackendPort, message);
+        return new DeploymentResult(SetupAction.Uninstall, removedVersion, settings.ClientPort, settings.BackendPort, message);
     }
 
     private static IReadOnlyList<string> FindSmdConfigurationFiles(string configurationDirectory)

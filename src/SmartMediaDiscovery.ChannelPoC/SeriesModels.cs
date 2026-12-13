@@ -8,6 +8,9 @@ namespace SmartMediaDiscovery.ChannelPoC
     {
         [DataMember] public List<DiscoverySeries> Results { get; set; }
         [DataMember] public int TotalResults { get; set; }
+        [IgnoreDataMember] public bool? ApiHasMore { get; set; }
+        [IgnoreDataMember] public int FetchedItemCount { get; set; }
+        [IgnoreDataMember] public int ApiPages { get; set; }
         [IgnoreDataMember] public string PosterExtractionDiagnostic { get; set; }
     }
 

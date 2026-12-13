@@ -17,7 +17,7 @@ namespace SmartMediaDiscovery.ChannelPoC
     internal static class MDBListSeriesClient
     {
         private const string ApiBaseUrl = "https://api.mdblist.com";
-        private const int PageSize = 100;
+        private const int PageSize = MDBListPagination.ApiPageSize;
         private static readonly object CacheLock = new object();
         private static readonly Dictionary<string, CacheEntry> PageCache = new Dictionary<string, CacheEntry>(StringComparer.Ordinal);
         private static readonly Dictionary<string, CachedListMetadata> MetadataCache = new Dictionary<string, CachedListMetadata>(StringComparer.Ordinal);
@@ -217,7 +217,7 @@ namespace SmartMediaDiscovery.ChannelPoC
             if (list == null) throw new ArgumentNullException(nameof(list));
             if (string.IsNullOrWhiteSpace(list.Name)) GetListMetadata(list, apiKey, cancellationToken);
             offset = Math.Max(0, offset);
-            var cacheKey = list.CanonicalUrl + "|" + (apiKey ?? string.Empty) + "/show/poster-description-v3/" + offset.ToString(CultureInfo.InvariantCulture);
+            var cacheKey = list.CanonicalUrl + "|" + (apiKey ?? string.Empty) + "/show/poster-only-page1000-v2/" + offset.ToString(CultureInfo.InvariantCulture);
             CacheEntry cached;
             lock (CacheLock)
             {
@@ -231,7 +231,7 @@ namespace SmartMediaDiscovery.ChannelPoC
             var url = ApiBaseUrl + itemsPath + "?apikey=" + Uri.EscapeDataString(apiKey ?? string.Empty) +
                       "&limit=" + PageSize.ToString(CultureInfo.InvariantCulture) +
                       "&offset=" + offset.ToString(CultureInfo.InvariantCulture) +
-                      (list.IsOfficial ? "&mediatype=show" : string.Empty) + "&append_to_response=poster,description";
+                      (list.IsOfficial ? "&mediatype=show" : string.Empty) + "&append_to_response=poster";
             var request = (HttpWebRequest)WebRequest.Create(url);
             request.Method = "GET";
             request.Accept = "application/json";
@@ -279,7 +279,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                         shows.Add(new DiscoverySeries
                         {
                             Title = raw.Title.Trim(), Year = year > 0 ? (int?)year : null,
-                            Overview = string.IsNullOrWhiteSpace(raw.Description) ? raw.Overview : raw.Description, FirstAired = raw.FirstAirDate,
+                            FirstAired = raw.FirstAirDate,
                             ImageUrl = poster,
                             Ids = new DiscoverySeriesIds { Imdb = imdb, Tmdb = tmdb, Tvdb = tvdb },
                             SourceId = tvdb.HasValue && tvdb.Value > 0 ? "tvdb-" + tvdb.Value.ToString(CultureInfo.InvariantCulture) :
@@ -293,10 +293,49 @@ namespace SmartMediaDiscovery.ChannelPoC
                 if (!int.TryParse(response.GetResponseHeader("X-Matched-Items"), out total) &&
                     !int.TryParse(response.GetResponseHeader("X-Total-Items"), out total))
                     total = Math.Max(offset + shows.Count, list.ItemCount);
-                var result = new DiscoverySeriesResponse { Results = shows, TotalResults = total, PosterExtractionDiagnostic = posterDiagnostic + " | Serienbeschreibungen=" + shows.Count(x => !string.IsNullOrWhiteSpace(x.Overview)).ToString(CultureInfo.InvariantCulture) };
+                var result = new DiscoverySeriesResponse
+                {
+                    Results = shows,
+                    TotalResults = total,
+                    ApiHasMore = MDBListPagination.ReadHasMoreHeader(response),
+                    FetchedItemCount = rawShows == null ? 0 : rawShows.Count,
+                    PosterExtractionDiagnostic = posterDiagnostic + " | MDBList-Descriptions=ignored; Emby providers own Overview"
+                };
                 lock (CacheLock) PageCache[cacheKey] = new CacheEntry { Response = result, ExpiresUtc = DateTime.UtcNow.Add(CacheDuration) };
                 return result;
             }
+        }
+
+        public static DiscoverySeriesResponse GetAllShows(MDBListSeriesListConfig list, string apiKey, CancellationToken cancellationToken)
+        {
+            var aggregate = MDBListPagination.FetchAll(
+                list == null ? "unbekannte Serienliste" : (list.Name ?? list.Slug),
+                cancellationToken,
+                offset =>
+                {
+                    var page = GetShows(list, apiKey, offset, cancellationToken);
+                    return new MDBListPage<DiscoverySeries>
+                    {
+                        Items = page.Results,
+                        FetchedItemCount = page.FetchedItemCount,
+                        HasMore = page.ApiHasMore,
+                        Diagnostic = page.PosterExtractionDiagnostic
+                    };
+                },
+                series => !string.IsNullOrWhiteSpace(series.SourceId)
+                    ? series.SourceId.Trim()
+                    : (series.Title ?? string.Empty).Trim().ToLowerInvariant() + "|" +
+                      series.Year.GetValueOrDefault().ToString(CultureInfo.InvariantCulture));
+
+            return new DiscoverySeriesResponse
+            {
+                Results = aggregate.Items,
+                TotalResults = aggregate.Items.Count,
+                FetchedItemCount = aggregate.Items.Count,
+                ApiPages = aggregate.ApiPages,
+                PosterExtractionDiagnostic = "Vollstaendige MDBList-Serienliste | API-Seiten=" +
+                    aggregate.ApiPages.ToString(CultureInfo.InvariantCulture) + " | " + aggregate.PageDiagnostics
+            };
         }
 
         private static Dictionary<int, string> ExtractPosterUrls(byte[] bytes, out string diagnostic)

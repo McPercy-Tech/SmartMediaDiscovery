@@ -62,7 +62,10 @@ namespace SmartMediaDiscovery.ChannelPoC
                     if (tmdbId > 0)
                     {
                         snapshot.EmbyTmdbIds.Add(tmdbId);
-                        AddFirst(snapshot.EmbyTmdbMatchDetails, tmdbId.ToString(CultureInfo.InvariantCulture), itemDetail);
+                        var tmdbKey = tmdbId.ToString(CultureInfo.InvariantCulture);
+                        AddFirst(snapshot.EmbyTmdbMatchDetails, tmdbKey, itemDetail);
+                        if (!snapshot.EmbyTmdbItems.ContainsKey(tmdbId))
+                            snapshot.EmbyTmdbItems.Add(tmdbId, item);
                     }
 
                     if (!string.IsNullOrWhiteSpace(imdbId))
@@ -70,6 +73,8 @@ namespace SmartMediaDiscovery.ChannelPoC
                         var normalizedImdb = NormalizeImdb(imdbId);
                         snapshot.EmbyImdbIds.Add(normalizedImdb);
                         AddFirst(snapshot.EmbyImdbMatchDetails, normalizedImdb, itemDetail);
+                        if (!snapshot.EmbyImdbItems.ContainsKey(normalizedImdb))
+                            snapshot.EmbyImdbItems.Add(normalizedImdb, item);
                     }
 
                     if (item.ProductionYear.HasValue)
@@ -78,6 +83,12 @@ namespace SmartMediaDiscovery.ChannelPoC
                             item.Name, item.ProductionYear.Value, itemDetail);
                         AddTitleMatch(snapshot.EmbyTitleYearKeys, snapshot.EmbyTitleYearMatchDetails,
                             item.OriginalTitle, item.ProductionYear.Value, itemDetail);
+                        var titleKey = CreateTitleYearKey(item.Name, item.ProductionYear.Value);
+                        if (titleKey != null && !snapshot.EmbyTitleYearItems.ContainsKey(titleKey))
+                            snapshot.EmbyTitleYearItems.Add(titleKey, item);
+                        titleKey = CreateTitleYearKey(item.OriginalTitle, item.ProductionYear.Value);
+                        if (titleKey != null && !snapshot.EmbyTitleYearItems.ContainsKey(titleKey))
+                            snapshot.EmbyTitleYearItems.Add(titleKey, item);
                     }
                 }
             }
@@ -344,9 +355,15 @@ namespace SmartMediaDiscovery.ChannelPoC
             RadarrImdbMatchDetails = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             RadarrTitleYearMatchDetails = new Dictionary<string, string>(StringComparer.Ordinal);
             DiscoveryItems = new List<BaseItem>();
+            EmbyTmdbItems = new Dictionary<int, BaseItem>();
+            EmbyImdbItems = new Dictionary<string, BaseItem>(StringComparer.OrdinalIgnoreCase);
+            EmbyTitleYearItems = new Dictionary<string, BaseItem>(StringComparer.Ordinal);
         }
 
         public List<BaseItem> DiscoveryItems { get; private set; }
+        public Dictionary<int, BaseItem> EmbyTmdbItems { get; private set; }
+        public Dictionary<string, BaseItem> EmbyImdbItems { get; private set; }
+        public Dictionary<string, BaseItem> EmbyTitleYearItems { get; private set; }
         public bool RadarrSnapshotStale { get; set; }
         public TimeSpan RadarrSnapshotAge { get; set; }
 
@@ -364,6 +381,23 @@ namespace SmartMediaDiscovery.ChannelPoC
         public Dictionary<string, string> RadarrTitleYearMatchDetails { get; private set; }
         public bool RadarrCheckAttempted { get; set; }
         public bool RadarrAvailable { get; set; }
+
+        public BaseItem FindEmbyItem(DiscoveryMovie movie)
+        {
+            if (movie == null) return null;
+            BaseItem item;
+            var tmdbId = movie.Ids == null ? 0 : movie.Ids.Tmdb.GetValueOrDefault();
+            var imdbId = movie.Ids == null ? null : movie.Ids.Imdb;
+            var year = movie.Year.GetValueOrDefault();
+
+            if (tmdbId > 0 && EmbyTmdbItems.TryGetValue(tmdbId, out item)) return item;
+            if (!string.IsNullOrWhiteSpace(imdbId) && EmbyImdbItems.TryGetValue(imdbId.Trim(), out item)) return item;
+            var titleKey = MoviePresenceService.CreateTitleYearKey(movie.Title, year);
+            if (titleKey != null && EmbyTitleYearItems.TryGetValue(titleKey, out item)) return item;
+            titleKey = MoviePresenceService.CreateTitleYearKey(movie.OriginalTitle, year);
+            if (titleKey != null && EmbyTitleYearItems.TryGetValue(titleKey, out item)) return item;
+            return null;
+        }
 
         public string ExplainEmbyMatch(DiscoveryMovie movie)
         {

@@ -8,9 +8,9 @@ Der Gateway wird vom Plugin während der Emby-Laufzeit gestartet und beim Beende
 
 ## 2. Systemvoraussetzungen
 
-SMD 7.0.0.11 ist für Emby Server 4.10.x unter Windows 64 Bit ausgelegt. Für den direkten Entwickler-Build über `Build-And-Install.ps1` und die Release-Erstellung wird Windows x64 sowie .NET SDK 10 oder neuer benötigt.
+SMD 7.0.0.12 ist für Emby Server 4.10.x unter Windows 64 Bit ausgelegt. Für den direkten Entwickler-Build über `Build-And-Install.ps1` und die Release-Erstellung wird Windows x64 sowie .NET SDK 10 oder neuer benötigt.
 
-Das Quell-ZIP enthält keine vorgebaute Plugin-DLL, Gateway-EXE oder Setup-EXE. Das eigenständige SMD Setup 0.4.1 ist als Quellprojekt enthalten und wird separat mit `Build-Setup.ps1` erstellt. Die Setup-Anwendung ist self-contained und benötigt beim Anwender weder .NET SDK noch zusätzliche .NET-Runtime oder PowerShell. Sie bietet Installieren, Aktualisieren, Reparieren und Deinstallieren. Produkt-/Paket- und Plugin-Assemblyversion lauten 7.0.0.11.
+Das Quell-ZIP enthält keine vorgebaute Plugin-DLL, Gateway-EXE oder Setup-EXE. Das eigenständige SMD Setup 0.4.1 ist als Quellprojekt enthalten und wird separat mit `Build-Setup.ps1` erstellt. Die Setup-Anwendung ist self-contained und benötigt beim Anwender weder .NET SDK noch zusätzliche .NET-Runtime oder PowerShell. Sie bietet Installieren, Aktualisieren, Reparieren und Deinstallieren. Produkt-/Paket- und Plugin-Assemblyversion lauten 7.0.0.12.
 
 ## 3. API-Schlüssel beschaffen
 
@@ -82,14 +82,16 @@ Offizielle Hinweise:
 4. Paketdateien und Windows-PowerShell-5.1-Kodierung prüfen:
 
 ```powershell
-Set-ExecutionPolicy -Scope Process Bypass -Force; .\Verify-Package.ps1
+Set-ExecutionPolicy -Scope Process Bypass -Force; .\Test-SMD.ps1
 ```
 
-5. Statische SMD-7.0.0.11-Port-/Quelltextprüfung durchführen:
+5. Die vollständige aktuelle Test-Suite über die zentrale BAT-Datei ausführen:
 
 ```powershell
-Set-ExecutionPolicy -Scope Process Bypass -Force; .\Test-SMD711.ps1
+.\01_Test.bat
 ```
+
+Die BAT-Datei startet ausschließlich `Test-SMD.ps1`. Die zentrale Datei prüft Versionen, Paket, Emby-Integration, MDBList-/Sprachverhalten und Setup. Mit `-Build` werden Plugin, Gateway und Setup kompiliert; mit `-Live` werden die Gateway-Health- und Artwork-Endpunkte geprüft. Neue Versionsnummern benötigen weder neue Testdateien noch eine Anpassung an der BAT-Datei.
 
 6. Build und Installation starten:
 
@@ -99,11 +101,11 @@ Set-ExecutionPolicy -Scope Process Bypass -Force; .\Build-And-Install.ps1
 
 Der Installer erkennt den bisherigen lokalen Emby-HTTP-Port aus `system.xml`, prüft ihn und sucht einen freien separaten Backend-Port. Bei einer vorhandenen SMD-Portmigration übernimmt er das bisherige Portpaar aus `SmartMediaDiscovery\PortMigration.json`. Die aktive Zuordnung wird in `SmartMediaDiscovery\gateway-ports.json` gespeichert. Bestehende Plugin-, Gateway- und native Dateien werden vor dem Austausch gesichert; bei einem Installationsfehler versucht das Skript, Dateien und Portkonfiguration zurückzusetzen.
 
-7. Emby starten und im Serverprotokoll prüfen, dass `SmartMediaDiscovery.ChannelPoC`, Version `7.0.0.11`, geladen wurde. Die Gateway-Startmeldung muss `ClientPort` und `EmbyBackendPort` mit den zuvor ermittelten Werten enthalten.
+7. Emby starten und im Serverprotokoll prüfen, dass `SmartMediaDiscovery.ChannelPoC`, Version `7.0.0.12`, geladen wurde. Die Gateway-Startmeldung muss `ClientPort` und `EmbyBackendPort` mit den zuvor ermittelten Werten enthalten.
 8. Die Live-Prüfung der Gateway-Health und aller 20 Artwork-Endpunkte ausführen:
 
 ```powershell
-Set-ExecutionPolicy -Scope Process Bypass -Force; .\Test-SMD705-Endpoint.ps1
+Set-ExecutionPolicy -Scope Process Bypass -Force; .\Test-SMD.ps1 -Live
 ```
 
 9. Die UI- und Funktionsabnahme anhand von `REGRESSION-TESTS.md` durchführen.
@@ -147,7 +149,7 @@ Die lokalen Gesundheits- und Statusendpunkte liegen auf dem dynamischen Gateway-
 
 - Gesundheitsprüfung: `http://127.0.0.1:<ClientPort>/__smdgateway/health`
 - Status: `http://127.0.0.1:<ClientPort>/__smdgateway/status`
-- Emby-Artwork-Endpunkte: `http://127.0.0.1:<BackendPort>/emby/SMD/Artwork/{Asset}?v=610`
+- Emby-Artwork-Endpunkte: `http://127.0.0.1:<BackendPort>/emby/SMD/Artwork/{Asset}?v=611`
 
 Der Status-Endpunkt ist lokal beschränkt. Er kann Suchbegriffe und Diagnoseinformationen enthalten; die Ausgabe daher nicht ungeprüft öffentlich weitergeben.
 
@@ -155,12 +157,12 @@ Gateway-Meldungen erscheinen im Emby-Serverprotokoll. Wichtige Marker beginnen m
 
 ## 7. Artwork und Kachelbilder
 
-SMD 7.0.0.11 verwendet zwei bewusst getrennte Bildarten:
+SMD 7.0.0.12 verwendet zwei bewusst getrennte Bildarten:
 
 - **Festes SMD-Navigations-Artwork:** Die Hauptkacheln Filme, Serien, Filme + Serien, Musik und Benachrichtigungen sowie die Funktionskacheln Suche, MDB-Listen und Sonstige Listen erhalten dauerhaft zugeordnete SMD-Grafiken. Alle drei Suchkacheln (Radarr, Sonarr, Lidarr) verwenden dasselbe neutrale Motiv. Die MDB-Listen-Einstiegskacheln in Filme und Serien verwenden ebenfalls dasselbe Motiv. Die Hauptkacheln **Benachrichtigungen** und **Über Smart Media Discovery** verwenden seit 6.0.10 denselben oberen `SMART MEDIA DISCOVERY`-Banner wie die Filme-Kachel – mit identischer Größe, Position, Rundung, Typografie und identischem Abstand zum Kartenrand. Ihre Motive und unteren Banner bleiben erhalten. Die übrigen Haupt- und Hilfe-Kacheln sind unverändert.
-- **Dynamische Inhaltsbilder:** Einzelne MDBList-Film-, Serien- und gemischte Filme-/Serienlisten erhalten kein festes SMD-Cover. Emby kann dort das Cover des ersten enthaltenen Eintrags anzeigen. Beim ersten Root-Aufruf entfernt SMD einmalig bereits gespeicherte virtuelle MDBList-Ordner mit den früheren `SmdArtwork`-Markierungen `mdblist-root` und `mdblist-list`; damit werden auch alte starre Primary-Bilder aus dem Emby-Kanalcache entfernt. Die einzelnen Film-, Serien-, Künstler- und Benachrichtigungseinträge behalten ihre Quellposter; falls ein Eintrag kein Bild hat, liefert SMD die passende neutrale Ersatzgrafik als Primary-Bild, damit der vorhandene Statusbanner-Enhancer greifen kann.
+- **Dynamische Inhaltsbilder:** Einzelne MDBList-Film-, Serien- und gemischte Filme-/Serienlisten erhalten kein festes SMD-Cover. Emby kann dort das Cover des ersten enthaltenen Eintrags anzeigen. Beim ersten Root-Aufruf entfernt SMD einmalig bereits gespeicherte virtuelle MDBList-Ordner mit den früheren `SmdArtwork`-Markierungen `mdblist-root` und `mdblist-list`; damit werden auch alte starre Primary-Bilder aus dem Emby-Kanalcache entfernt. Die einzelnen Film-, Serien-, Künstler- und Benachrichtigungseinträge behalten ihre echten Quellposter bzw. vorhandenen Emby-Primary-Bilder. Für Wikidata-Filme in „Neue Filme“, „Bekannte Filme“ und „Demnächst“, bei denen weder ein Wikidata-Plakat (P3383) noch ein echtes Emby-Primary-Bild existiert, liefert SMD stattdessen ausschließlich eine vollständig transparente Statusfläche. Der vorhandene ImageEnhancer zeichnet darauf das E/R/E+R/NEU-Statusbanner. Diese Fläche ist ausdrücklich kein Ersatzcover, SMD-Logo oder Szenenbild. Sobald ein echtes Primary-Bild verfügbar ist, wird dieses regulär verwendet.
 
-Die festen PNG-Artworks und neutralen Ersatzbilder liegen als eingebettete Ressourcen in der Plugin-Assembly. Der lokale Endpunkt `/emby/SMD/Artwork/{Asset}` liefert nur eine feste Whitelist. Die URLs verwenden weiterhin die Versionskennung `v=610`. Da der Emby-Laufzeittest gezeigt hat, dass eine neue URL-Revision und Channel-DataVersion allein bereits gespeicherte Primary-Bilder nicht zuverlässig ersetzen, erhalten nur die beiden geänderten festen Artwork-Kacheln **Benachrichtigungen** und **Über Smart Media Discovery** neue Channel-Item-IDs. Die bisherigen Folder-IDs bleiben als Routing-Aliase akzeptiert. Zusätzlich wird die Channel-DataVersion auf 81 angehoben; der Metadatenmarker `v48` bleibt unverändert.
+Die festen PNG-Artworks und neutralen Ersatzbilder liegen als eingebettete Ressourcen in der Plugin-Assembly. Der lokale Endpunkt `/emby/SMD/Artwork/{Asset}` liefert nur eine feste Whitelist. Die URLs verwenden die Versionskennung `v=611`. Für den Statuscanvas- und Banner-Neuaufbau werden die Channel-DataVersion auf 87 und die ImageEnhancer-Cachekennung auf v22 angehoben. Die seit 6.0.10 eingeführten neuen Channel-Item-IDs für die beiden festen Artwork-Kacheln **Benachrichtigungen** und **Über Smart Media Discovery** sowie die bisherigen Folder-ID-Routing-Aliase bleiben erhalten. Die übrigen Filmquellen behalten den Metadatenmarker `v48`; MDBList-Filme verwenden Marker v4, MDBList-Serien `metadata-refresh-mdblist-series-v3` und Wikidata-Filme `metadata-refresh-wikidata-v1`.
 
 ## 8. Datenspeicherung
 

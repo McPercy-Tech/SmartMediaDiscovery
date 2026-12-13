@@ -1,4 +1,4 @@
-﻿# SMD Setup 0.4.1 – Informationen und technische Hinweise
+﻿# SMD Setup 0.4.1 – Installationshilfe für Smart Media Discovery 7.0.0.12
 
 ## Sicherheitshinweis zur Setup-Datei
 
@@ -68,4 +68,4 @@ Das Setup schreibt ein lokales Aktivitätsprotokoll unter `%LOCALAPPDATA%\SmartM
 
 ### Schutz gemeinsam genutzter Skia-Dateien bei Updates
 
-SMD 7.0.0.5 vergleicht die vorhandenen SkiaSharp-Dateien mit dem geprüften Paket. Bereits identische Dateien werden nicht überschrieben. Abweichende Dateien werden vor jeder Installation auf Dateisperren geprüft. Ist eine Datei noch durch einen anderen Prozess geöffnet, wird abgebrochen, bevor Plugin-, Gateway- oder Portdateien geändert werden. Der Austausch und die Wiederherstellung erfolgen atomar.
+SMD 7.0.0.12 vergleicht die vorhandenen SkiaSharp-Dateien mit dem geprüften Paket. Bereits identische Dateien werden nicht überschrieben. Abweichende Dateien werden vor jeder Installation auf Dateisperren geprüft. Ist eine Datei noch durch einen anderen Prozess geöffnet, wird abgebrochen, bevor Plugin-, Gateway- oder Portdateien geändert werden. Der Austausch und die Wiederherstellung erfolgen atomar.

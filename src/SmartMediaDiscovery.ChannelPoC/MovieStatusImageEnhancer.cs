@@ -21,7 +21,7 @@ namespace SmartMediaDiscovery.ChannelPoC
     /// </summary>
     public sealed class MovieStatusImageEnhancer : IImageEnhancer
     {
-        private const string EnhancerVersion = "SMD-cover-banner-v21-smd710-media-type-e-badge";
+        private const string EnhancerVersion = "SMD-cover-banner-v22-transparent-status-canvas-source-diagnostics";
         // Refresh discovery and notification badge images after the unified platform
         // palette change. Banner typography and geometry are intentionally unchanged.
         private const string PresenceBadgePaletteVersion = "media-palette-v6-unified-radarr-orange-sonarr-skyblue-lidarr-green";
@@ -99,14 +99,19 @@ namespace SmartMediaDiscovery.ChannelPoC
             var isDiscoveryItem = isMovieDiscovery || isSeriesDiscovery || isLidarrArtist;
             var presence = GetEffectivePresenceCode(item);
             var badge = GetBadgeText(presence);
+            var discoverySource = isMovieDiscovery
+                ? (GetProviderId(item, "SmdDiscoverySource") ?? "Film-Discovery")
+                : isSeriesDiscovery ? "Sonarr" : isLidarrArtist ? "Lidarr" : "-";
+            var statusOnlyCanvas = string.Equals(GetProviderId(item, "SmdStatusOnlyArtwork"), "1", StringComparison.Ordinal);
             var nativeReadyForDiscovery = isDiscoveryItem && badge != null && EnsureNativeSkiaLoaded();
             if (isDiscoveryItem)
             {
                 LogDiagnosticOnce("supports-discovery-" + GetDiagnosticItemKey(item),
-                    "SMD-IMAGE-ENHANCER: Supports für Suchkachel | Titel={0} | ItemId={1} | BaseType={2} | MediaType={3} | Quelle={4} | Status={5} | Badge={6} | HasPrimary={7} | NativeSkiaReady={8} | Ergebnis={9}",
+                    "SMD-IMAGE-ENHANCER: Supports für Suchkachel | Titel={0} | ItemId={1} | BaseType={2} | MediaType={3} | Quelle={4} | Status={5} | Badge={6} | HasPrimary={7} | NativeSkiaReady={8} | Ergebnis={9} | StatusOnlyCanvas={10}",
                     item.Name ?? "(ohne Titel)", GetDiagnosticItemKey(item), item.GetType().FullName ?? item.GetType().Name,
-                    item.MediaType ?? "-", isMovieDiscovery ? "Radarr" : isSeriesDiscovery ? "Sonarr" : "Lidarr",
-                    presence ?? "-", badge ?? "-", item.HasImage(ImageType.Primary, 0), nativeReadyForDiscovery, nativeReadyForDiscovery);
+                    item.MediaType ?? "-", discoverySource,
+                    presence ?? "-", badge ?? "-", item.HasImage(ImageType.Primary, 0), nativeReadyForDiscovery, nativeReadyForDiscovery,
+                    statusOnlyCanvas);
             }
             return nativeReadyForDiscovery;
         }
@@ -131,7 +136,9 @@ namespace SmartMediaDiscovery.ChannelPoC
                 return cacheKey;
             }
             var status = GetEffectivePresenceCode(item) ?? "none";
-            return EnhancerVersion + "-" + PresenceBadgePaletteVersion + "-" + itemId + "-" + status;
+            var canvasMode = string.Equals(GetProviderId(item, "SmdStatusOnlyArtwork"), "1", StringComparison.Ordinal)
+                ? "status-only" : "poster";
+            return EnhancerVersion + "-" + PresenceBadgePaletteVersion + "-" + canvasMode + "-" + itemId + "-" + status;
         }
 
         public EnhancedImageInfo GetEnhancedImageInfo(BaseItem item, string inputFile, ImageType imageType, int imageIndex)
@@ -154,7 +161,10 @@ namespace SmartMediaDiscovery.ChannelPoC
             var isSeriesDiscovery = SeriesPresenceService.IsSmartMediaDiscoverySeries(item);
             var isLidarrArtist = LidarrPresenceService.IsSmartMediaDiscoveryArtist(item);
             var isDiscoveryItem = isMovieDiscovery || isSeriesDiscovery || isLidarrArtist;
-            var discoverySource = isMovieDiscovery ? "Radarr" : isSeriesDiscovery ? "Sonarr" : isLidarrArtist ? "Lidarr" : "-";
+            var discoverySource = isMovieDiscovery
+                ? (GetProviderId(item, "SmdDiscoverySource") ?? "Film-Discovery")
+                : isSeriesDiscovery ? "Sonarr" : isLidarrArtist ? "Lidarr" : "-";
+            var statusOnlyCanvas = string.Equals(GetProviderId(item, "SmdStatusOnlyArtwork"), "1", StringComparison.Ordinal);
             var presenceCode = GetEffectivePresenceCode(item);
             var notificationStatus = GetProviderId(item, "SmdNotificationStatus");
             var notificationMessage = GetProviderId(item, "SmdNotificationMessage");
@@ -174,9 +184,9 @@ namespace SmartMediaDiscovery.ChannelPoC
             else if (isDiscoveryItem)
             {
                 LogDiagnosticOnce("enhance-discovery-" + GetDiagnosticItemKey(item),
-                    "SMD-IMAGE-ENHANCER: EnhanceImageAsync für Suchkachel aufgerufen | Titel={0} | Quelle={1} | Status={2} | Label={3} | MediaType={4} | Input={5} | Output={6}",
+                    "SMD-IMAGE-ENHANCER: EnhanceImageAsync für Suchkachel aufgerufen | Titel={0} | Quelle={1} | Status={2} | Label={3} | MediaType={4} | StatusOnlyCanvas={5} | Input={6} | Output={7}",
                     item == null ? "(null)" : item.Name ?? "(ohne Titel)", discoverySource, presenceCode ?? "-", label ?? "-",
-                    item.MediaType ?? "-", inputFile, outputFile);
+                    item.MediaType ?? "-", statusOnlyCanvas, inputFile, outputFile);
             }
             if (string.IsNullOrWhiteSpace(label) || !EnsureNativeSkiaLoaded())
             {
@@ -229,9 +239,9 @@ namespace SmartMediaDiscovery.ChannelPoC
                                 item == null ? "(null)" : item.Name ?? "(ohne Titel)", notificationRevision, label, bitmap.Width, bitmap.Height, outputFile);
                         else if (isDiscoveryItem)
                             LogDiagnosticOnce("enhance-discovery-done-" + GetDiagnosticItemKey(item),
-                                "SMD-IMAGE-ENHANCER: Suchkachel-Banner erfolgreich gerendert | Titel={0} | Quelle={1} | Status={2} | Label={3} | Bild={4}x{5} | Datei={6}",
+                                "SMD-IMAGE-ENHANCER: Suchkachel-Banner erfolgreich gerendert | Titel={0} | Quelle={1} | Status={2} | Label={3} | StatusOnlyCanvas={4} | Bild={5}x{6} | Datei={7}",
                                 item == null ? "(null)" : item.Name ?? "(ohne Titel)", discoverySource, presenceCode ?? "-", label,
-                                bitmap.Width, bitmap.Height, outputFile);
+                                statusOnlyCanvas, bitmap.Width, bitmap.Height, outputFile);
                     }
                 }
                 catch (Exception ex)

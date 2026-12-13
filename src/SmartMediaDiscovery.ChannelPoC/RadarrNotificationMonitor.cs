@@ -43,7 +43,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                 // An existing/global channel refresh may hold the coordinator for a while.
                 ThreadPool.QueueUserWorkItem(_ => NotificationChannelRefresher.Refresh(
                     _channelManager, _libraryManager, _logger,
-                    "5.0.2-Startabgleich und Bereinigung alter Benachrichtigungskacheln"));
+                    "7.0.0.12-Startabgleich und Bereinigung alter Benachrichtigungskacheln"));
                 _timer = new Timer(Poll, null, TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(20));
                 _logger.Info("SMD-NOTIFY: Benachrichtigungsmanager gestartet | Speicher={0} | Quelle=Nur SMD-Radarr-Aufträge | Pollintervall=20s",
                     _applicationPaths.ProgramDataPath);

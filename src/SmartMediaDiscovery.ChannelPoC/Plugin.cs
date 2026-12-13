@@ -1,13 +1,16 @@
 ﻿using System;
+using System.IO;
 using MediaBrowser.Common;
+using MediaBrowser.Common.Plugins;
 using MediaBrowser.Controller.Plugins;
+using MediaBrowser.Model.Drawing;
 using System.Collections.Generic;
 using Emby.Web.GenericEdit.Common;
 
 namespace SmartMediaDiscovery.ChannelPoC
 {
     /// <summary>Smart Media Discovery: shared UI, separated Movies/Radarr and Series/Sonarr modules.</summary>
-    public sealed class Plugin : BasePluginSimpleUI<PluginConfiguration>
+    public sealed class Plugin : BasePluginSimpleUI<PluginConfiguration>, IHasThumbImage
     {
         private const string StoredSecretPlaceholder = "********";
         public static Plugin Instance { get; private set; }
@@ -17,6 +20,9 @@ namespace SmartMediaDiscovery.ChannelPoC
         public override Guid Id => new Guid("D3BEA41C-58E1-46A8-83D1-2DE640A19D5C");
         public override string Name => "Smart Media Discovery";
         public override string Description => "Film-, Serien- und Künstlerentdeckung mit globaler Emby-Suche, Radarr-/Sonarr-/Lidarr-Anbindung und gemeinsamer Benachrichtigungshistorie.";
+
+        public Stream GetThumbImage() => GetType().Assembly.GetManifestResourceStream("SmartMediaDiscovery.ChannelPoC.Assets.smd-banner.png");
+        public ImageFormat ThumbImageFormat => ImageFormat.Png;
         public PluginConfiguration Configuration => GetOptions() ?? new PluginConfiguration();
 
         protected override PluginConfiguration OnBeforeShowUI(PluginConfiguration options)
@@ -123,7 +129,7 @@ namespace SmartMediaDiscovery.ChannelPoC
             options.MDBListUrls = MDBListClient.NormalizeUrlLines(options.MDBListUrls);
             options.MDBListSeriesUrls = MDBListSeriesClient.NormalizeUrlLines(options.MDBListSeriesUrls);
             options.MDBListMixedUrls = MDBListMixedClient.NormalizeUrlLines(options.MDBListMixedUrls);
-            // SMD 4.0.0 requires its managed Gateway because Emby's local HTTP
+            // The managed Gateway is required for global search because Emby's local HTTP
             // listener is migrated behind it. Do not persist a disabled state.
             options.SearchGatewayEnabled = true;
             options.TraktClientId = (options.TraktClientId ?? string.Empty).Trim();
