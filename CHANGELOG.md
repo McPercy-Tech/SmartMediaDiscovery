@@ -9,7 +9,7 @@
 - Channel-DataVersion wird auf 87 und Artwork-URL-Revision auf 611 angehoben. Die drei Kindkacheln unter „Sonstige Listen“ erhalten weiterhin kein festes Artwork; die Elternkachel behält ihr SMD-Logo.
 - Produkt-, Paket-, Plugin-Assembly-, File- und InformationalVersion werden auf `7.0.0.12` gesetzt. SMD Setup bleibt separat bei `0.4.1`, das Search Gateway bei `0.9.0`.
 
-**Abnahmestatus:** Der Quellstand ist auf 7.0.0.12 umgestellt. Windows-Regressionstest, Plugin-/Gateway-/Setup-Build, Erstellung des neuen Pakets, Installation und Emby-Laufzeittest dieser Produktversion stehen noch aus. Die vorhandenen Binärdateien im Branch sind ältere Artefakte und müssen vor einer Freigabe neu erstellt werden.
+**Build- und Abnahmestatus:** `Release/SMD-Package.zip` und `SMD-Setup.exe` wurden im Build-Commit des Bench-Branches aktualisiert und unverändert nach `main` übernommen. Noch ausstehend sind der zentrale Windows-Regressionstest, die abschließende Versions-/Paketprüfung, die Installation und der Emby-Laufzeittest.
 
 ---
 

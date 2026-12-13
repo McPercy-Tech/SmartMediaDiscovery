@@ -89,7 +89,7 @@ Bereits gespeicherte Wikidata-Filmitems ohne Quellposter fordern einen gezielten
 
 Die Produkt-, Paket- und Plugin-Assemblyversion ist 7.0.0.12. Channel-DataVersion 87, Artwork-URL-Revision 611 und ImageEnhancer-Cachekennung v22 sorgen für den gezielten Neuaufbau der betroffenen Inhalte. MDBList-Film-Metadatenmarker v4, MDBList-Serienmarker metadata-refresh-mdblist-series-v3, Wikidata-Filmmarker metadata-refresh-wikidata-v1, Gateway 0.9.0 und SMD Setup 0.4.1 bleiben eigenständig versioniert.
 
-Der Quellstand 7.0.0.12 ist vorbereitet, aber noch nicht als neues Windows-Binärpaket gebaut und noch nicht in dieser Produktversion auf dem Emby-Zielsystem installiert. Vor einer Freigabe müssen der zentrale Regressionstest, Plugin-/Gateway-/Setup-Build, Paketprüfung, Installation und Emby-Laufzeittest erfolgreich ausgeführt werden. `01_Test.bat` startet den kombinierten Test- und Buildlauf; `02_Install.bat` startet die Installation.
+Die aktualisierten Build-Artefakte `Release/SMD-Package.zip` und `SMD-Setup.exe` für SMD 7.0.0.12 liegen im Repository; sie wurden im Build-Commit von `Bench-7.0.0.12` erstellt und unverändert nach `main` übernommen. Vor der Freigabe sind ihre Versionsangaben und Paketprüfungen zu bestätigen. Regressionstest, Installation und Emby-Laufzeittest auf dem Zielsystem stehen weiterhin aus. `01_Test.bat` startet den kombinierten Test- und Buildlauf; `02_Install.bat` startet die Installation.
 
 ## Oberfläche und Transparenz
 

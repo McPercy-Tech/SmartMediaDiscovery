@@ -24,9 +24,8 @@
 
 ## Noch auszuführende Prüfungen
 
-- Windows PowerShell 5.1: `01_Test.bat` / `Test-SMD.ps1 -Build`.
-- Erfolgreiche Kompilierung von Plugin, Gateway, Setup und Paginierungstestprojekt.
-- Neuaufbau von `Release/SMD-Package.zip` und `SMD-Setup.exe`.
+- Windows PowerShell 5.1: vollständigen Lauf `01_Test.bat` / `Test-SMD.ps1 -Build` einschließlich Regressionen, Build- und Paginierungstestprojekt ausführen.
+- Die aktualisierten Artefakte `Release/SMD-Package.zip` und `SMD-Setup.exe` auf Produkt-/Assemblyversion 7.0.0.12, Setup-Version 0.4.1, Manifest und SHA-256-Prüfsummen prüfen.
 - Paketvalidierung einschließlich Manifest und SHA-256-Prüfungen.
 - Installation/Aktualisierung auf dem Emby-Zielsystem.
 - Emby-Laufzeitprüfung der posterlosen Statusbanner, echter Cover und der Listen unter „Sonstige Listen“.
@@ -34,6 +33,6 @@
 
 ## Artefaktstatus
 
-Die im Bench vorhandenen `Release/SMD-Package.zip` und `SMD-Setup.exe` stammen aus einem älteren Stand. Sie sind keine geprüften 7.0.0.12-Artefakte und dürfen nicht als solche weitergegeben werden. Erst nach erfolgreichem Build und den oben genannten Prüfungen kann der Branch als freigabefähig gelten.
+Die Dateien `Release/SMD-Package.zip` und `SMD-Setup.exe` wurden im Build-Commit von `Bench-7.0.0.12` aktualisiert und mit identischen Dateiinhalten nach `main` übernommen. Ihre Inhalte und Versionsangaben müssen vor der Freigabe noch anhand der Paket-/Setup-Prüfung bestätigt werden.
 
-**Status:** Quellstand und Versionskennungen 7.0.0.12 sind vorbereitet. Build, Paket, Setup, Installation und Emby-Live-Abnahme sind noch offen.
+**Status:** Quellstand und aktualisierte Build-Artefakte für 7.0.0.12 sind vorhanden. Regressionstest, abschließende Artefaktprüfung, Installation und Emby-Live-Abnahme sind noch offen.
