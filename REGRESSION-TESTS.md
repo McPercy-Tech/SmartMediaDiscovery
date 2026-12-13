@@ -43,7 +43,7 @@ Die Strukturprüfungen sichern wichtige Verträge zwischen Komponenten ab, behau
 - Eine Film-, eine Serien- und eine gemischte Liste mit mindestens 250 bzw. 500 Einträgen testen.
 - Eine Liste mit mehr als 1.000 Einträgen testen und die API-Seitenzahl / Reihenfolge über die Seitengrenze kontrollieren.
 - Im Emby-Log müssen die vollständige Zahl der aggregierten Einträge und dieselbe Zahl zurückgegebener ChannelItems erscheinen.
-- Die Emby-Overview-Beschaffung, Provider-IDs, Marker, Queue und Retryintervalle müssen dem eingefrorenen Verhalten aus 0.0.0.14 entsprechen.
+- Die Emby-Overview-Beschaffung, Provider-IDs, Marker, Queue und Retryintervalle müssen dem bewährten gemeinsamen Emby-Providerpfad entsprechen.
 
 ## Optionale Prüfungen
 
