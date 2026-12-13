@@ -3,7 +3,6 @@
 ## Versionsstand
 
 - Produkt-, Paket-, Plugin-Assembly-, File- und InformationalVersion: `7.0.0.12`.
-- Produkt-, Paket-, Plugin-Assembly-, File- und InformationalVersion: `7.0.0.12`.
 - Setup-interne Version: `0.4.1` (unverändert).
 - Gateway-Version: `0.9.0` (unverändert).
 - Channel-DataVersion: `87`; Artwork-URL-Revision: `611`; ImageEnhancer-Cachekennung: `v22`.

@@ -106,6 +106,6 @@ Die Schaltfläche „Info & Hinweise“ erläutert Paketprüfung, Gateway-/Backe
 - Die Lizenz- und Drittanbieterdateien werden zusammen mit dem Release bereitgestellt.
 
 
-## Update-Schutz für gemeinsame Skia-Laufzeiten (Setup 0.4.1 / SMD 7.0.0.5)
+## Update-Schutz für gemeinsame Skia-Laufzeiten (Setup 0.4.1 / SMD 7.0.0.12)
 
 Die verwaltete und native SkiaSharp-2.88.9-Laufzeit wird beim Update anhand ihrer SHA-256-Prüfsumme mit dem Paket verglichen. Ist die Datei bereits identisch, bleibt sie unangetastet. Nur bei einer Abweichung wird vor jeder Installationsänderung ein exklusiver Schreibzugriff geprüft. Ist die Datei noch durch einen anderen Prozess geöffnet, bricht das Setup bereits vor Backups, Plugin-Kopien oder Portänderungen mit einer verständlichen Meldung ab. Der Dateiaustausch und die Wiederherstellung erfolgen über temporäre Dateien im Zielverzeichnis und atomare Dateisystemoperationen.
