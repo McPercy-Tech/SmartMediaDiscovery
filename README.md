@@ -206,7 +206,7 @@ Wer SMD selbst aus dem Quellcode bauen möchte, benötigt Windows x64 und **.NET
 | `Build-And-Install.ps1` | Entwicklungs-Build mit direkter Installation |
 | `Build-ReleasePackage.ps1` | Erstellt `Release/SMD-Package.zip` |
 | `Build-Setup.ps1` | Erstellt die eigenständige Setup-EXE |
-| `01_Test.bat` | Statische Setup-Quellcodeprüfungen |
-| `Test-SMD.ps1` | Prüft Paketvollständigkeit und Release-Verträge |
+| `01_Test.bat` | Startet die zentrale Regressionstest- und Buildprüfung (`Test-SMD.ps1 -Build`); installiert nichts |
+| `Test-SMD.ps1` | Zentrale Quelltext-, Paket- und Setup-Prüfung mit optionalen `-Build`- und `-Live`-Prüfungen |
 
 Build-, Test- und Laufzeitstände der jeweiligen Version werden im [Paketmanifest](PACKAGE-MANIFEST.md) dokumentiert. Diese Entwicklungswerkzeuge sind für normale Anwender nicht erforderlich.
