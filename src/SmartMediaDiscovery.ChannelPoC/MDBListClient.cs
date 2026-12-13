@@ -21,7 +21,7 @@ namespace SmartMediaDiscovery.ChannelPoC
     internal static class MDBListClient
     {
         private const string ApiBaseUrl = "https://api.mdblist.com";
-        private const int PageSize = 100;
+        private const int PageSize = MDBListPagination.ApiPageSize;
         private static readonly object CacheLock = new object();
         private static readonly Dictionary<string, CacheEntry> PageCache = new Dictionary<string, CacheEntry>(StringComparer.OrdinalIgnoreCase);
         private static readonly Dictionary<string, CachedListMetadata> MetadataCache = new Dictionary<string, CachedListMetadata>(StringComparer.OrdinalIgnoreCase);
@@ -279,7 +279,7 @@ namespace SmartMediaDiscovery.ChannelPoC
             if (string.IsNullOrWhiteSpace(list.Name))
                 GetListMetadata(list, apiKey, cancellationToken);
             offset = Math.Max(0, offset);
-            var cacheKey = (list.CanonicalUrl ?? (list.Username + "/" + list.Slug)) + "/movie/poster-description-v4/" + offset.ToString(CultureInfo.InvariantCulture);
+            var cacheKey = (list.CanonicalUrl ?? (list.Username + "/" + list.Slug)) + "/movie/poster-only-page1000-v2/" + offset.ToString(CultureInfo.InvariantCulture);
             CacheEntry cached;
             lock (CacheLock)
             {
@@ -295,7 +295,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                       "&limit=" + PageSize.ToString(CultureInfo.InvariantCulture) +
                       "&offset=" + offset.ToString(CultureInfo.InvariantCulture) +
                       (list.IsOfficial ? "&mediatype=movie" : string.Empty) +
-                      "&append_to_response=poster,description";
+                      "&append_to_response=poster";
             var request = (HttpWebRequest)WebRequest.Create(url);
             request.Method = "GET";
             request.Accept = "application/json";
@@ -347,9 +347,6 @@ namespace SmartMediaDiscovery.ChannelPoC
                         {
                             Title = raw.Title.Trim(),
                             Year = raw.ReleaseYear > 0 ? (int?)raw.ReleaseYear : null,
-                            // MDBList supplies an immediate fallback; the channel bridge
-                            // subsequently asks Emby's providers for the preferred language.
-                            Overview = string.IsNullOrWhiteSpace(raw.Description) ? raw.Overview : raw.Description,
                             ImageUrl = posterUrl,
                             Ids = new DiscoveryMovieIds { Imdb = imdb, Tmdb = tmdb, Trakt = 0 },
                             SourceId = tmdb.HasValue ? "tmdb-" + tmdb.Value.ToString(CultureInfo.InvariantCulture) :
@@ -368,7 +365,9 @@ namespace SmartMediaDiscovery.ChannelPoC
                 {
                     Results = movies,
                     TotalResults = total,
-                    PosterExtractionDiagnostic = posterExtractionDiagnostic + " | MDBList-Film-Overview=" + movies.Count(x => !string.IsNullOrWhiteSpace(x.Overview)).ToString(CultureInfo.InvariantCulture)
+                    ApiHasMore = MDBListPagination.ReadHasMoreHeader(response),
+                    FetchedItemCount = rawMovies == null ? 0 : rawMovies.Count,
+                    PosterExtractionDiagnostic = posterExtractionDiagnostic + " | MDBList-Descriptions=ignored; Emby providers own Overview"
                 };
                 lock (CacheLock)
                     PageCache[cacheKey] = new CacheEntry { Response = result, ExpiresUtc = DateTime.UtcNow.Add(CacheDuration) };
@@ -376,6 +375,38 @@ namespace SmartMediaDiscovery.ChannelPoC
             }
         }
 
+
+        public static DiscoveryResponse GetAllMovies(MDBListListConfig list, string apiKey, CancellationToken cancellationToken)
+        {
+            var aggregate = MDBListPagination.FetchAll(
+                list == null ? "unbekannte Filmliste" : (list.Name ?? list.Slug),
+                cancellationToken,
+                offset =>
+                {
+                    var page = GetMovies(list, apiKey, offset, cancellationToken);
+                    return new MDBListPage<DiscoveryMovie>
+                    {
+                        Items = page.Results,
+                        FetchedItemCount = page.FetchedItemCount,
+                        HasMore = page.ApiHasMore,
+                        Diagnostic = page.PosterExtractionDiagnostic
+                    };
+                },
+                movie => !string.IsNullOrWhiteSpace(movie.SourceId)
+                    ? movie.SourceId.Trim()
+                    : (movie.Title ?? string.Empty).Trim().ToLowerInvariant() + "|" +
+                      movie.Year.GetValueOrDefault().ToString(CultureInfo.InvariantCulture));
+
+            return new DiscoveryResponse
+            {
+                Results = aggregate.Items,
+                TotalResults = aggregate.Items.Count,
+                FetchedItemCount = aggregate.Items.Count,
+                ApiPages = aggregate.ApiPages,
+                PosterExtractionDiagnostic = "Vollstaendige MDBList-Filmliste | API-Seiten=" +
+                    aggregate.ApiPages.ToString(CultureInfo.InvariantCulture) + " | " + aggregate.PageDiagnostics
+            };
+        }
 
         private static Dictionary<int, string> ExtractPosterUrls(byte[] jsonBytes, out string diagnostic)
         {

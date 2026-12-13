@@ -1,8 +1,21 @@
 ﻿$ErrorActionPreference = 'Stop'
-$ProductVersion = '7.0.0.11'
-$PluginAssemblyVersion = '7.0.0.11'
 $Root = $PSScriptRoot
 $PluginProject = Join-Path $Root 'src\SmartMediaDiscovery.ChannelPoC\SmartMediaDiscovery.ChannelPoC.csproj'
+if (-not (Test-Path -LiteralPath $PluginProject -PathType Leaf)) {
+    throw "Plugin-Projektdatei fehlt: $PluginProject"
+}
+$PluginProjectXml = New-Object System.Xml.XmlDocument
+$PluginProjectXml.Load($PluginProject)
+$ProductVersionNode = $PluginProjectXml.SelectSingleNode('/Project/PropertyGroup/Version')
+$AssemblyVersionNode = $PluginProjectXml.SelectSingleNode('/Project/PropertyGroup/AssemblyVersion')
+if ($null -eq $ProductVersionNode -or $null -eq $AssemblyVersionNode) {
+    throw 'Version oder AssemblyVersion fehlt in der Plugin-Projektdatei.'
+}
+$ProductVersion = $ProductVersionNode.InnerText.Trim()
+$PluginAssemblyVersion = $AssemblyVersionNode.InnerText.Trim()
+if ([string]::IsNullOrWhiteSpace($ProductVersion) -or [string]::IsNullOrWhiteSpace($PluginAssemblyVersion)) {
+    throw 'Produktversion oder AssemblyVersion ist in der Plugin-Projektdatei leer.'
+}
 $PluginOutputDir = Join-Path $Root 'src\SmartMediaDiscovery.ChannelPoC\bin\Release\netstandard2.0'
 $PluginDll = Join-Path $PluginOutputDir 'SmartMediaDiscovery.ChannelPoC.dll'
 $ManagedSkia = Join-Path $PluginOutputDir 'SkiaSharp.dll'

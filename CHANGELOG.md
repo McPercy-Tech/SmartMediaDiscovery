@@ -1,4 +1,19 @@
-﻿## 7.0.0.11 – Sprachrefresh nach automatischem Emby-Kanalrefresh
+﻿## 7.0.0.12 – Statusbanner ohne Filmcover und gezielter Emby-Bildrefresh
+
+- Wikidata-Filme in „Neue Filme“, „Bekannte Filme“ und „Demnächst“ zeigen ihr Statusbanner auch dann, wenn weder ein Wikidata-Plakat (P3383) noch ein echtes Emby-Primary-Bild verfügbar ist.
+- Für diesen Fall liefert SMD ausschließlich eine vollständig transparente Bildfläche. Der vorhandene ImageEnhancer zeichnet darauf das erkannte Statusbanner (E, R, E+R, NEU bzw. den jeweiligen Unsicherheitsstatus). Es wird kein sichtbares SMD-Logo, Ersatzposter oder Szenenbild als Filmcover ausgegeben.
+- Sobald ein echtes Primary-Bild verfügbar ist, wird die transparente Statusfläche nicht weiterverwendet; das Statusbanner liegt dann wie bisher auf dem echten Cover.
+- Bereits gespeicherte Wikidata-Filmitems ohne Quellposter fordern einen gezielten Emby-Metadata-FullRefresh an. Zusätzlich wird nur in diesem Fall ein Image-FullRefresh angefordert. MDBList- und Serien-Refreshverhalten bleiben unverändert; `ReplaceAllMetadata=false` bleibt erhalten.
+- Der Providerlauf gilt bei Wikidata-Filmen ohne Quellposter erst dann als erfolgreich, wenn Emby eine Overview und ein echtes, nicht transparentes Primary-Bild gespeichert hat. Ein Statuscanvas zählt ausdrücklich nicht als Filmcover.
+- Die ImageEnhancer-Protokollierung kennzeichnet die jeweilige Filmquelle und den Status-only-Modus. Die Cachekennung wird auf v22 angehoben.
+- Channel-DataVersion wird auf 87 und Artwork-URL-Revision auf 611 angehoben. Die drei Kindkacheln unter „Sonstige Listen“ erhalten weiterhin kein festes Artwork; die Elternkachel behält ihr SMD-Logo.
+- Produkt-, Paket-, Plugin-Assembly-, File- und InformationalVersion werden auf `7.0.0.12` gesetzt. SMD Setup bleibt separat bei `0.4.1`, das Search Gateway bei `0.9.0`.
+
+**Abnahmestatus:** Der Quellstand ist auf 7.0.0.12 umgestellt. Windows-Regressionstest, Plugin-/Gateway-/Setup-Build, Erstellung des neuen Pakets, Installation und Emby-Laufzeittest dieser Produktversion stehen noch aus. Die vorhandenen Binärdateien im Branch sind ältere Artefakte und müssen vor einer Freigabe neu erstellt werden.
+
+---
+
+## 7.0.0.11 – Sprachrefresh nach automatischem Emby-Kanalrefresh
 
 - Behebt den Fehler, bei dem nach einem Emby-Neustart mit automatischem `RefreshInternetChannels` die Serienbeschreibungen in normalen und gemischten MDBList-Listen wieder auf den englischen MDBList-Fallback zurückfielen.
 - Der Sprach-Bridge wartet jetzt batchweise, bis Embys automatische Metadatenläufe für die Kanalitems beendet sind. Erst danach lädt er die gespeicherten Items erneut aus Embys Datenbank und prüft den Sprachmarker.

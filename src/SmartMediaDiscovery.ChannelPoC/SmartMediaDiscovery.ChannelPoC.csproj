@@ -3,10 +3,10 @@
     <TargetFramework>netstandard2.0</TargetFramework>
     <AssemblyName>SmartMediaDiscovery.ChannelPoC</AssemblyName>
     <RootNamespace>SmartMediaDiscovery.ChannelPoC</RootNamespace>
-    <Version>7.0.0.11</Version>
-    <AssemblyVersion>7.0.0.11</AssemblyVersion>
-    <FileVersion>7.0.0.11</FileVersion>
-    <InformationalVersion>7.0.0.11</InformationalVersion>
+    <Version>7.0.0.12</Version>
+    <AssemblyVersion>7.0.0.12</AssemblyVersion>
+    <FileVersion>7.0.0.12</FileVersion>
+    <InformationalVersion>7.0.0.12</InformationalVersion>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
@@ -14,8 +14,8 @@
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="MediaBrowser.Common" Version="4.8.10" />
-    <PackageReference Include="MediaBrowser.Server.Core" Version="4.8.10" />
+    <PackageReference Include="MediaBrowser.Common" Version="4.9.1.90" />
+    <PackageReference Include="MediaBrowser.Server.Core" Version="4.9.1.90" />
     <PackageReference Include="System.Memory" Version="4.6.3" />
     <PackageReference Include="SkiaSharp" Version="2.88.9" />
     <!-- Only SkiaSharp is used for raster cover badges. Native x64 code is installed
@@ -109,6 +109,11 @@
     </EmbeddedResource>
     <EmbeddedResource Include="..\..\Docs\09-Musik.md">
       <LogicalName>SmartMediaDiscovery.ChannelPoC.Docs.09-Musik.md</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\smd-banner.png">
+      <LogicalName>SmartMediaDiscovery.ChannelPoC.Assets.smd-banner.png</LogicalName>
     </EmbeddedResource>
   </ItemGroup>
 </Project>

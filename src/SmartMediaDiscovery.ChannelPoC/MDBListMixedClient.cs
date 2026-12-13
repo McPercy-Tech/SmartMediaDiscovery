@@ -20,7 +20,7 @@ namespace SmartMediaDiscovery.ChannelPoC
     internal static class MDBListMixedClient
     {
         private const string ApiBaseUrl = "https://api.mdblist.com";
-        private const int PageSize = 100;
+        private const int PageSize = MDBListPagination.ApiPageSize;
         private static readonly object CacheLock = new object();
         private static readonly Dictionary<string, CacheEntry> PageCache = new Dictionary<string, CacheEntry>(StringComparer.OrdinalIgnoreCase);
         private static readonly Dictionary<string, CachedListMetadata> MetadataCache = new Dictionary<string, CachedListMetadata>(StringComparer.OrdinalIgnoreCase);
@@ -189,7 +189,7 @@ namespace SmartMediaDiscovery.ChannelPoC
             if (list == null) throw new ArgumentNullException(nameof(list));
             if (string.IsNullOrWhiteSpace(list.Name)) GetListMetadata(list, apiKey, cancellationToken);
             offset = Math.Max(0, offset);
-            var cacheKey = (list.CanonicalUrl ?? (list.Username + "/" + list.Slug)) + "|" + (apiKey ?? string.Empty) + "/unified-array/poster-description-v5/" + offset.ToString(CultureInfo.InvariantCulture);
+            var cacheKey = (list.CanonicalUrl ?? (list.Username + "/" + list.Slug)) + "|" + (apiKey ?? string.Empty) + "/unified-array/poster-only-page1000-v2/" + offset.ToString(CultureInfo.InvariantCulture);
             CacheEntry cached;
             lock (CacheLock)
             {
@@ -204,7 +204,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                 "?apikey=" + Uri.EscapeDataString(apiKey ?? string.Empty) +
                 "&limit=" + PageSize.ToString(CultureInfo.InvariantCulture) +
                 "&offset=" + offset.ToString(CultureInfo.InvariantCulture) +
-                "&unified=true&append_to_response=poster,description" +
+                "&unified=true&append_to_response=poster" +
                 (list.IsOfficial ? "&mediatype=" + Uri.EscapeDataString(list.OfficialMediaType ?? "movie") : string.Empty);
 
             var request = (HttpWebRequest)WebRequest.Create(url);
@@ -250,6 +250,15 @@ namespace SmartMediaDiscovery.ChannelPoC
 
                 string posterDiagnostic;
                 var posters = ExtractPosterUrls(bytes, out posterDiagnostic);
+                int fetchedItemCount;
+                if (directItems != null)
+                    fetchedItemCount = directItems.Count;
+                else if (envelope.Movies != null || envelope.Shows != null)
+                    fetchedItemCount = (envelope.Movies == null ? 0 : envelope.Movies.Count) +
+                        (envelope.Shows == null ? 0 : envelope.Shows.Count);
+                else
+                    fetchedItemCount = (envelope.Items ?? envelope.Results ?? new List<MixedRawItem>()).Count;
+
                 var entries = new List<MixedMDBListEntry>();
                 var sequence = 0;
                 if (directItems != null)
@@ -286,7 +295,9 @@ namespace SmartMediaDiscovery.ChannelPoC
                 {
                     Results = entries,
                     TotalResults = total,
-                    PosterExtractionDiagnostic = "Antwortformat=" + responseFormat + " | Filmbeschreibungen=" + entries.Count(x => x.Movie != null && !string.IsNullOrWhiteSpace(x.Movie.Overview)).ToString(CultureInfo.InvariantCulture) + " | Serienbeschreibungen=" + entries.Count(x => x.Series != null && !string.IsNullOrWhiteSpace(x.Series.Overview)).ToString(CultureInfo.InvariantCulture) + " | " + posterDiagnostic
+                    ApiHasMore = MDBListPagination.ReadHasMoreHeader(response),
+                    FetchedItemCount = fetchedItemCount,
+                    PosterExtractionDiagnostic = "Antwortformat=" + responseFormat + " | MDBList-Descriptions=ignored; Emby providers own Overview | " + posterDiagnostic
                 };
                 lock (CacheLock)
                     PageCache[cacheKey] = new CacheEntry { Response = result, ExpiresUtc = DateTime.UtcNow.Add(CacheDuration) };
@@ -294,13 +305,67 @@ namespace SmartMediaDiscovery.ChannelPoC
             }
         }
 
+        public static MixedMDBListResponse GetAllItems(MDBListListConfig list, string apiKey, CancellationToken cancellationToken)
+        {
+            var aggregate = MDBListPagination.FetchAll(
+                list == null ? "unbekannte gemischte Liste" : (list.Name ?? list.Slug),
+                cancellationToken,
+                offset =>
+                {
+                    var page = GetItems(list, apiKey, offset, cancellationToken);
+                    return new MDBListPage<MixedMDBListEntry>
+                    {
+                        Items = page.Results,
+                        FetchedItemCount = page.FetchedItemCount,
+                        HasMore = page.ApiHasMore,
+                        Diagnostic = page.PosterExtractionDiagnostic
+                    };
+                },
+                entry => entry.Movie != null
+                    ? "movie|" + (!string.IsNullOrWhiteSpace(entry.Movie.SourceId)
+                        ? entry.Movie.SourceId.Trim()
+                        : (entry.Movie.Title ?? string.Empty).Trim().ToLowerInvariant() + "|" +
+                          entry.Movie.Year.GetValueOrDefault().ToString(CultureInfo.InvariantCulture))
+                    : "series|" + (!string.IsNullOrWhiteSpace(entry.Series.SourceId)
+                        ? entry.Series.SourceId.Trim()
+                        : (entry.Series.Title ?? string.Empty).Trim().ToLowerInvariant() + "|" +
+                          entry.Series.Year.GetValueOrDefault().ToString(CultureInfo.InvariantCulture)));
+
+            return new MixedMDBListResponse
+            {
+                Results = aggregate.Items,
+                TotalResults = aggregate.Items.Count,
+                FetchedItemCount = aggregate.Items.Count,
+                ApiPages = aggregate.ApiPages,
+                PosterExtractionDiagnostic = "Vollstaendige MDBList-Mischliste | API-Seiten=" +
+                    aggregate.ApiPages.ToString(CultureInfo.InvariantCulture) + " | " + aggregate.PageDiagnostics
+            };
+        }
+
+        private static string BuildFallbackSourceId(int? mdblistId, string title, int? releaseYear, int? year)
+        {
+            if (mdblistId.HasValue && mdblistId.Value > 0)
+                return "mdblist-" + mdblistId.Value.ToString(CultureInfo.InvariantCulture);
+
+            var resolvedYear = releaseYear.GetValueOrDefault() > 0
+                ? releaseYear.GetValueOrDefault()
+                : year.GetValueOrDefault();
+            return "title-" + (title ?? string.Empty).Trim().ToLowerInvariant() + "|" +
+                resolvedYear.ToString(CultureInfo.InvariantCulture);
+        }
+
         private static void AddEntry(List<MixedMDBListEntry> target, MixedRawItem raw, string fallbackMediaType,
             Dictionary<int, string> posters, int sequence, MDBListListConfig list)
         {
             if (raw == null || string.IsNullOrWhiteSpace(raw.Title)) return;
             var mediaType = string.IsNullOrWhiteSpace(raw.MediaType) ? fallbackMediaType : raw.MediaType;
+            var mdblistId = raw.Id.GetValueOrDefault();
+            var rank = raw.Rank.GetValueOrDefault();
+            var releaseYear = raw.ReleaseYear.GetValueOrDefault();
+            var listedYear = raw.Year.GetValueOrDefault();
+            var year = releaseYear > 0 ? releaseYear : listedYear;
             string poster = null;
-            if (posters != null && raw.Id > 0) posters.TryGetValue(raw.Id, out poster);
+            if (posters != null && mdblistId > 0) posters.TryGetValue(mdblistId, out poster);
 
             if (IsMovie(mediaType))
             {
@@ -313,16 +378,14 @@ namespace SmartMediaDiscovery.ChannelPoC
                 var movie = new DiscoveryMovie
                 {
                     Title = raw.Title.Trim(),
-                    Year = raw.ReleaseYear > 0 ? (int?)raw.ReleaseYear : (raw.Year > 0 ? (int?)raw.Year : null),
-                    // Keep MDBList as a visible fallback until Emby supplies its preferred-language overview.
-                    Overview = string.IsNullOrWhiteSpace(raw.Description) ? raw.Overview : raw.Description,
+                    Year = year > 0 ? (int?)year : null,
                     ImageUrl = poster,
                     Ids = new DiscoveryMovieIds { Imdb = imdb, Tmdb = tmdb, Trakt = 0 },
                     SourceId = tmdb.HasValue && tmdb.Value > 0 ? "tmdb-" + tmdb.Value.ToString(CultureInfo.InvariantCulture) :
-                        (!string.IsNullOrWhiteSpace(imdb) ? "imdb-" + imdb : "mdblist-" + raw.Id.ToString(CultureInfo.InvariantCulture)),
+                        (!string.IsNullOrWhiteSpace(imdb) ? "imdb-" + imdb : BuildFallbackSourceId(raw.Id, raw.Title, raw.ReleaseYear, raw.Year)),
                     SourceName = "MDBList: " + (list.Name ?? list.Slug)
                 };
-                target.Add(new MixedMDBListEntry { Rank = raw.Rank, Sequence = sequence, Movie = movie });
+                target.Add(new MixedMDBListEntry { Rank = rank, Sequence = sequence, Movie = movie });
                 return;
             }
 
@@ -336,20 +399,18 @@ namespace SmartMediaDiscovery.ChannelPoC
                 if (!tvdb.HasValue || tvdb.Value <= 0) tvdb = raw.TvdbId;
                 if (string.IsNullOrWhiteSpace(poster) && tmdb.HasValue && tmdb.Value > 0 && posters != null)
                     posters.TryGetValue(tmdb.Value, out poster);
-                var year = raw.ReleaseYear > 0 ? raw.ReleaseYear : raw.Year;
                 var series = new DiscoverySeries
                 {
                     Title = raw.Title.Trim(),
                     Year = year > 0 ? (int?)year : null,
-                    Overview = string.IsNullOrWhiteSpace(raw.Description) ? raw.Overview : raw.Description,
                     FirstAired = string.IsNullOrWhiteSpace(raw.FirstAirDate) ? raw.ReleaseDate : raw.FirstAirDate,
                     ImageUrl = poster,
                     Ids = new DiscoverySeriesIds { Imdb = imdb, Tmdb = tmdb, Tvdb = tvdb },
                     SourceId = tvdb.HasValue && tvdb.Value > 0 ? "tvdb-" + tvdb.Value.ToString(CultureInfo.InvariantCulture) :
                         (tmdb.HasValue && tmdb.Value > 0 ? "tmdb-" + tmdb.Value.ToString(CultureInfo.InvariantCulture) :
-                        (!string.IsNullOrWhiteSpace(imdb) ? "imdb-" + imdb : "mdblist-" + raw.Id.ToString(CultureInfo.InvariantCulture)))
+                        (!string.IsNullOrWhiteSpace(imdb) ? "imdb-" + imdb : BuildFallbackSourceId(raw.Id, raw.Title, raw.ReleaseYear, raw.Year)))
                 };
-                target.Add(new MixedMDBListEntry { Rank = raw.Rank, Sequence = sequence, Series = series });
+                target.Add(new MixedMDBListEntry { Rank = rank, Sequence = sequence, Series = series });
                 return;
             }
 
@@ -524,15 +585,17 @@ namespace SmartMediaDiscovery.ChannelPoC
         [DataContract]
         private sealed class MixedRawItem
         {
-            [DataMember(Name = "id")] public int Id { get; set; }
-            [DataMember(Name = "rank")] public int Rank { get; set; }
+            // MDBList can explicitly return null for identifiers, rank and year fields.
+            // Nullable DTO fields keep one sparse list entry from aborting the whole list.
+            [DataMember(Name = "id")] public int? Id { get; set; }
+            [DataMember(Name = "rank")] public int? Rank { get; set; }
             [DataMember(Name = "title")] public string Title { get; set; }
             [DataMember(Name = "mediatype")] public string MediaType { get; set; }
             [DataMember(Name = "imdb_id")] public string ImdbId { get; set; }
             [DataMember(Name = "tmdb_id")] public int? TmdbId { get; set; }
             [DataMember(Name = "tvdb_id")] public int? TvdbId { get; set; }
-            [DataMember(Name = "release_year")] public int ReleaseYear { get; set; }
-            [DataMember(Name = "year")] public int Year { get; set; }
+            [DataMember(Name = "release_year")] public int? ReleaseYear { get; set; }
+            [DataMember(Name = "year")] public int? Year { get; set; }
             [DataMember(Name = "overview")] public string Overview { get; set; }
             [DataMember(Name = "description")] public string Description { get; set; }
             [DataMember(Name = "first_air_date")] public string FirstAirDate { get; set; }
@@ -565,6 +628,9 @@ namespace SmartMediaDiscovery.ChannelPoC
     {
         public List<MixedMDBListEntry> Results { get; set; }
         public int TotalResults { get; set; }
+        public bool? ApiHasMore { get; set; }
+        public int FetchedItemCount { get; set; }
+        public int ApiPages { get; set; }
         public string PosterExtractionDiagnostic { get; set; }
     }
 

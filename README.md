@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/McPercy-Tech/SmartMediaDiscovery/releases/tag/7.0.0.11"><img src="https://img.shields.io/badge/Release-7.0.0.11-00cfe8?style=for-the-badge" alt="Release 7.0.0.11"></a>
+  <a href="https://github.com/McPercy-Tech/SmartMediaDiscovery/releases/tag/7.0.0.12"><img src="https://img.shields.io/badge/Release-7.0.0.12-00cfe8?style=for-the-badge" alt="Release 7.0.0.12"></a>
   <img src="https://img.shields.io/badge/Platform-Windows%20x64-0879cf?style=for-the-badge&logo=windows" alt="Windows x64">
   <img src="https://img.shields.io/badge/Emby-Server%204.10.x-52b54b?style=for-the-badge" alt="Emby Server 4.10.x">
   <img src="https://img.shields.io/badge/License-Non--Commercial-6957d5?style=for-the-badge" alt="Non-commercial license">
@@ -18,7 +18,7 @@
 
 SMD verbindet Emby mit **Radarr**, **Sonarr**, **Lidarr** und **MDBList**. Du kannst Neuheiten und Empfehlungen entdecken, eigene Listen durchsuchen, Bestände vergleichen und ausgewählte Filme, Serien oder Künstler gezielt an deine Verwaltungsdienste übergeben.
 
-> **Aktuelle Version: 7.0.0.11** · Windows 10/11 x64 · Emby Server 4.10.x
+> **Aktuelle Version: 7.0.0.12** · Windows 10/11 x64 · Emby Server 4.10.x
 
 ## SMD auf einen Blick
 
@@ -90,7 +90,7 @@ Die URLs müssen vom Emby-Server aus erreichbar sein. API-Schlüssel werden in d
 **Sicherheitshinweis:** `SMD-Setup.exe` ist als privates Hobbyprojekt bewusst nicht digital signiert. Windows SmartScreen oder Virenschutzprogramme können die Datei deshalb als unbekannt melden. Wer Bedenken hat, sollte die Datei nicht ausführen und sie vorab sorgfältig prüfen. Details und die alternative Installation aus dem Quellcode stehen in [Setup und Sicherheit](Docs/10-Setup-und-Sicherheit.md).
 
 <p align="center">
-  <a href="https://github.com/McPercy-Tech/SmartMediaDiscovery/releases/tag/7.0.0.11"><strong>➡ SMD 7.0.0.11 – Release und Download öffnen</strong></a>
+  <a href="https://github.com/McPercy-Tech/SmartMediaDiscovery/releases/tag/7.0.0.12"><strong>➡ SMD 7.0.0.12 – Release und Download öffnen</strong></a>
 </p>
 
 Das Release enthält das vollständige SMD-Paket. Nach dem Entpacken liegt `SMD-Setup.exe` im Hauptverzeichnis. Das Installationspaket `SMD-Package.zip` befindet sich im Unterordner `Release`; das Setup sucht es dort automatisch.
@@ -206,7 +206,7 @@ Wer SMD selbst aus dem Quellcode bauen möchte, benötigt Windows x64 und **.NET
 | `Build-And-Install.ps1` | Entwicklungs-Build mit direkter Installation |
 | `Build-ReleasePackage.ps1` | Erstellt `Release/SMD-Package.zip` |
 | `Build-Setup.ps1` | Erstellt die eigenständige Setup-EXE |
-| `Test-SMDSetup.ps1` | Statische Setup-Quellcodeprüfungen |
-| `Verify-Package.ps1` | Prüft Paketvollständigkeit und Release-Verträge |
+| `01_Test.bat` | Statische Setup-Quellcodeprüfungen |
+| `Test-SMD.ps1` | Prüft Paketvollständigkeit und Release-Verträge |
 
 Build-, Test- und Laufzeitstände der jeweiligen Version werden im [Paketmanifest](PACKAGE-MANIFEST.md) dokumentiert. Diese Entwicklungswerkzeuge sind für normale Anwender nicht erforderlich.

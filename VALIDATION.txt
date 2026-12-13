@@ -1,27 +1,36 @@
-﻿Smart Media Discovery 7.0.0.5 – Release- und Validierungshinweise
+SMD-Entwicklungsvalidierung
+===========================
 
-Der Quellstand enthält SMD 7.0.0.5 sowie SMD Setup 0.4.1. Die zuvor bestätigten Setup-0.4.0-Abschluss- und Validator-Korrekturen sind integriert. Die neue 0.4.1-Änderung betrifft die Update-/Rollback-Behandlung gemeinsam genutzter SkiaSharp-Dateien.
+Einziger Testeinstieg: Test-SMD.ps1
 
-Ausgangslage aus den vorherigen Windows-Tests:
-- Setup 0.4.0: 43/43 statische Setup-Prüfungen bestanden.
-- Paketprüfung für 7.0.0.4 erfolgreich (102 Pflichtdateien, 20 PNG-Ressourcen, 38 PowerShell-Skripte).
-- Setup 0.4.0 und SMD-Releasepaket erfolgreich gebaut.
-- Nutzerseitige Deinstallation und Neuinstallation mit Setup 0.4.0 erfolgreich.
-- Beim späteren Updateversuch wurde eine von einem anderen Prozess geöffnete native `libSkiaSharp.dll` gemeldet; der frühere Rollbackpfad versuchte diese Datei fälschlich erneut zurückzuschreiben.
+Empfohlener kombinierter Prüflauf:
+- 01_Test.bat
+- Die Batchdatei startet Test-SMD.ps1 ausdrücklich mit -Build.
+- Damit laufen die zentralen Regressionen, die Kompilierung von Plugin, Gateway, Setup und Paginierungstestprojekt sowie die MDBList-Paginierungs-Laufzeittests.
+- Es wird nichts in Emby installiert oder an der Emby-Konfiguration geändert.
 
-In 7.0.0.5 umgesetzt:
-- SkiaSharp-Dateien werden vor einem Update mit den Paketdateien per SHA-256 verglichen.
-- Byte-identische gemeinsame Laufzeiten bleiben unangetastet.
-- Abweichende, gesperrte Laufzeitdateien führen vor Backups und Installationsänderungen zu einem klaren Abbruch.
-- Plugin-/Skia-Dateiaustausch und Wiederherstellung verwenden temporäre Dateien und atomare Dateisystemoperationen.
-- Mutationsflags werden erst nach erfolgreichem Austausch gesetzt.
-- Die direkte Build-Installation verwendet dieselbe Schutzlogik und führt die Sperrprüfung vor Firewalländerungen aus.
+Direkter read-only-Standardlauf ohne Build:
+- powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-SMD.ps1
+- Prüft Windows-/PowerShell-Umgebung, Pflichtdateien, Versionen, Paketressourcen, Artworks, Encoding, Emby-Integration, MDBList-/Wikidata-Providerverhalten und Setup-Verträge. Kompiliert keine Projekte und installiert nichts.
 
-Noch nicht durch diese Ausführungsumgebung durchgeführt:
-- Kein Windows-PowerShell-5.1-Lauf der aktualisierten Prüfskripte.
-- Kein .NET-Build oder Windows-Forms-Publish für SMD 7.0.0.5 / Setup 0.4.1.
-- Kein erneuter Emby-Update-, Reparatur- oder Rollback-Laufzeittest mit 7.0.0.5.
+Geprüfte Bereiche:
+- Produkt-, Paket-, Plugin-Assembly- und Buildversion aus den Projektdateien
+- Paketressourcen, Artworks und PowerShell-Encoding
+- Emby-Pluginbild, Channelbilder, Seitenleisten- und Channel-Refresh-Verhalten
+- MDBList-Film-/Serien-/Mischlisten, vollständige interne API-Seitenaggregation (1.000 je API-Aufruf, keine Gesamtgrenze), ignorierte API-Beschreibungen, Provider-IDs und Emby-Provider-/Retry-Logik
+- Explizite Emby-Provider-Queue für gespeicherte Items; Metadata-FullRefresh ohne ReplaceAllMetadata; Image-FullRefresh nur für posterlose Wikidata-Filme; Queue-/Progress-Prüfung
+- Transparente Status-only-Bildflächen für Wikidata-Filme ohne Poster; die sichtbare Banner-Ausgabe muss zusätzlich auf dem Emby-Zielsystem geprüft werden
+- Read-only Provideroptions-Probe für gespeicherte ChannelItems
+- Setup-, Manifest-, SHA-256-, Firewall-, Rollback- und Deinstallationsverträge
 
-Vor einer Freigabe müssen auf Windows x64 `Test-SMDSetup.ps1`, `Verify-Package.ps1`, `Test-SMD705.ps1`, `Build-Setup.ps1` und `Build-ReleasePackage.ps1` erfolgreich ausgeführt werden. Danach ist ein Update mit 7.0.0.5 praktisch zu testen.
+Optionale Zusatzläufe:
+- powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-SMD.ps1 -Build
+  Wie 01_Test.bat: zentrale Prüfungen plus Kompilierung und MDBList-Paginierungs-Laufzeittests; keine Installation.
+- powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Test-SMD.ps1 -Live
+  Prüft eine lokal laufende SMD-Installation, Gateway-Health und Artwork-Endpunkte.
 
-Cache-/Artwork-Kennungen bleiben unverändert: Channel-DataVersion 81, Artwork-URL-Revision 610, Metadatenmarker v48 und ImageEnhancer-Cachekennung v20.
+Wichtige Trennung:
+Ein erfolgreicher Quelltext-/Regressionstest ersetzt weder die sichtbare Abnahme der Statusbanner noch die Installation und den Emby-Live-Test.
+Die öffentliche Freigabe erfordert zusätzlich den bestätigten Build, Paket-/Setup-Test, Installation und manuelle Emby-Abnahme.
+
+Private Entwicklung: Produkt-/Paket-/Assemblyversion werden automatisch aus den Projektdateien ermittelt. Es gibt keine versionsgebundenen Test-SMD-Dateinamen.
