@@ -236,7 +236,7 @@ namespace SmartMediaDiscovery.ChannelPoC
             if (query == null || string.IsNullOrWhiteSpace(query.FolderId))
             {
                 _logger.Info("SMD-CHANNEL-REQUEST: Ebene=Root | DataVersion={0}", DataVersion);
-                _logger.Info("SMD-ARTWORK-CACHE: Neue Primary-Bilder durch versionierte Item-IDs | Revision=610 | Neue IDs=notifications-root-v4,about-v4 | Stabile IDs=movies-root-v2,mixed-media-root-v2,mdblist-lists-v3,mdblist-series-lists-v2,series-root,music-root | Help=music-photo-v4/others=photo-v3/photo-v2");
+                _logger.Info("SMD-ARTWORK-CACHE: Neue Primary-Bilder durch versionierte Item-IDs | Revision=611 | Neue IDs=notifications-root-v4,about-v4 | Stabile IDs=movies-root-v2,mixed-media-root-v2,mdblist-lists-v3,mdblist-series-lists-v2,series-root,music-root | Help=music-photo-v4/others=photo-v3/photo-v2");
                 return Task.FromResult(CreateRootItems());
             }
             _logger.Info("SMD-CHANNEL-REQUEST: FolderId={0} | StartIndex={1} | Limit={2} | DataVersion={3}",
@@ -2372,7 +2372,7 @@ namespace SmartMediaDiscovery.ChannelPoC
                 }
             }).ToList();
 
-            _logger.Info("SMD-HELP-CHANNEL: Hilfeeinträge geladen | Anzahl={0} | ItemType=Media | MediaType=Photo | ImageUrl=DirectArtworkEndpoint | ItemIdRevision=music-photo-v4/others=photo-v3/photo-v2 | ArtworkRevision=610",
+            _logger.Info("SMD-HELP-CHANNEL: Hilfeeinträge geladen | Anzahl={0} | ItemType=Media | MediaType=Photo | ImageUrl=DirectArtworkEndpoint | ItemIdRevision=music-photo-v4/others=photo-v3/photo-v2 | ArtworkRevision=611",
                 items.Count);
             return new ChannelItemResult { Items = items, TotalRecordCount = items.Count };
         }
