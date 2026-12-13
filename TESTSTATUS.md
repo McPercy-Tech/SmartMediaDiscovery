@@ -2,7 +2,7 @@
 
 ## Versionsstand
 
-- Technische Codebasis: interner Entwicklungsstand `26`, inhaltlich 1:1 übernommen.
+- Technische Codebasis: interner Entwicklungsstand `0.0.0.23`, inhaltlich 1:1 übernommen.
 - Gegenüber Version 26 wurden keine zusätzlichen Funktionsänderungen vorgenommen; dieser Branch bildet denselben technischen Stand unter der Produktversion 7.0.0.12 ab.
 
 - Produkt-, Paket-, Plugin-Assembly-, File- und InformationalVersion: `7.0.0.12`.
@@ -13,7 +13,7 @@
 
 ## Übernahmeumfang
 
-- Funktionscode entspricht 1:1 dem internen Entwicklungsstand 26.
+- Funktionscode entspricht 1:1 dem internen Entwicklungsstand 0.0.0.23.
 - Geändert wurden ausschließlich die Release-Versionierung und dazugehörige Versions-/Paket-/Dokumentationskennungen.
 
 ## Vorbereitete Änderungen
