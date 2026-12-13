@@ -1,4 +1,8 @@
-﻿## 7.0.0.12 – Statusbanner ohne Filmcover und gezielter Emby-Bildrefresh
+﻿## 7.0.0.12 – Releaseversion des technischen Entwicklungsstands 26
+
+**Basis:** Der Funktionsstand wurde 1:1 aus dem internen Entwicklungsstand 26 übernommen. Zwischen Version 26 und diesem 7.0.0.12-Quellstand wurden keine zusätzlichen funktionalen Änderungen vorgenommen. Die Versionsanhebung betrifft die Produkt-, Paket-, Assembly- und zugehörigen Dokumentationsangaben.
+
+
 
 - Wikidata-Filme in „Neue Filme“, „Bekannte Filme“ und „Demnächst“ zeigen ihr Statusbanner auch dann, wenn weder ein Wikidata-Plakat (P3383) noch ein echtes Emby-Primary-Bild verfügbar ist.
 - Für diesen Fall liefert SMD ausschließlich eine vollständig transparente Bildfläche. Der vorhandene ImageEnhancer zeichnet darauf das erkannte Statusbanner (E, R, E+R, NEU bzw. den jeweiligen Unsicherheitsstatus). Es wird kein sichtbares SMD-Logo, Ersatzposter oder Szenenbild als Filmcover ausgegeben.

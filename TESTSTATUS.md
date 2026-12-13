@@ -2,11 +2,19 @@
 
 ## Versionsstand
 
+- Technische Codebasis: interner Entwicklungsstand `26`, inhaltlich 1:1 übernommen.
+- Gegenüber Version 26 wurden keine zusätzlichen Funktionsänderungen vorgenommen; dieser Branch bildet denselben technischen Stand unter der Produktversion 7.0.0.12 ab.
+
 - Produkt-, Paket-, Plugin-Assembly-, File- und InformationalVersion: `7.0.0.12`.
 - Setup-interne Version: `0.4.1` (unverändert).
 - Gateway-Version: `0.9.0` (unverändert).
 - Channel-DataVersion: `87`; Artwork-URL-Revision: `611`; ImageEnhancer-Cachekennung: `v22`.
 - Metadatenmarker: Filmquellen `v48`; MDBList-Film `v4`; MDBList-Serie `metadata-refresh-mdblist-series-v3`; Wikidata-Film `metadata-refresh-wikidata-v1`.
+
+## Übernahmeumfang
+
+- Funktionscode entspricht 1:1 dem internen Entwicklungsstand 26.
+- Geändert wurden ausschließlich die Release-Versionierung und dazugehörige Versions-/Paket-/Dokumentationskennungen.
 
 ## Vorbereitete Änderungen
 
