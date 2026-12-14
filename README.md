@@ -89,12 +89,6 @@ Die URLs müssen vom Emby-Server aus erreichbar sein. API-Schlüssel werden in d
 
 **Sicherheitshinweis:** `SMD-Setup.exe` ist als privates Hobbyprojekt bewusst nicht digital signiert. Windows SmartScreen oder Virenschutzprogramme können die Datei deshalb als unbekannt melden. Wer Bedenken hat, sollte die Datei nicht ausführen und sie vorab sorgfältig prüfen. Details und die alternative Installation aus dem Quellcode stehen in [Setup und Sicherheit](Docs/10-Setup-und-Sicherheit.md).
 
-<p align="center">
-  <a href="https://github.com/McPercy-Tech/SmartMediaDiscovery/releases/tag/7.0.0.12"><strong>➡ SMD 7.0.0.12 – Release und Download öffnen</strong></a>
-</p>
-
-Das Release enthält das vollständige SMD-Paket. Nach dem Entpacken liegt `SMD-Setup.exe` im Hauptverzeichnis. Das Installationspaket `SMD-Package.zip` befindet sich im Unterordner `Release`; das Setup sucht es dort automatisch.
-
 ## Installation
 
 1. Das Release herunterladen und vollständig entpacken.
